@@ -11,18 +11,18 @@ function M.time()
 end
 
 function M.add(log)
-  table.insert(logs_cache, vim.json.encode(log))
-  if #logs_cache >= 50 then
-    M.flush()
-  end
+	table.insert(logs_cache, vim.json.encode(log))
+	if #logs_cache >= 50 then
+		M.flush()
+	end
 end
 
 function M.flush()
-  local text = table.concat(logs_cache, "\n") .. "\n"
-  local f = io.open(logs_path, "a")
-  f:write(text)
-  f:close()
-  logs_cache = {}
+	local text = table.concat(logs_cache, "\n") .. "\n"
+	local f = io.open(logs_path, "a")
+	f:write(text)
+	f:close()
+	logs_cache = {}
 end
 
 return M

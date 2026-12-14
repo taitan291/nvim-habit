@@ -1,12 +1,11 @@
 import sys
 from collections import Counter
-
 import orjson
-import pynvim
 
 temp_path = sys.argv[1]
-stop_maps = sys.argv[2].split(",")
-exec_maps = sys.argv[3].split(",")
+top_n = int(sys.argv[2])
+stop_maps = sys.argv[3].split(",")
+exec_maps = sys.argv[4].split(",")
 
 cmd_nvim = []
 cmd_type = []
@@ -29,7 +28,7 @@ with open(temp_path, "rb") as f:
         get_bool_ok = record.get("isSuccess")
 
         if get_type == "key":
-            if search :
+            if search:
                 if get_mode == "c":
                     if not any(get_key == n for n in exec_maps):
                         continue
@@ -38,11 +37,11 @@ with open(temp_path, "rb") as f:
                         keys = []
                     else:
                         keys.append(record["key"])
-                else :
+                else:
                     search = False
                     cmd_type.append("".join(keys))
                     keys = []
-            else :
+            else:
                 if get_key == ":" and get_mode == "n":
                     search = True
         elif get_type == "cmd":
@@ -66,11 +65,15 @@ if not counts_nvim:
 most_common = []
 count = []
 
-for i, (key, count) in enumerate(counts_nvim.most_common(5), start=1):
-    print(f"{i}番目に多いコマンド: {key}（{count}回）\n")
+for i, (most_common, count) in enumerate(counts_nvim.most_common(top_n), start=1):
+    print(f"{i}番目に多いコマンド: {most_common}（{count}回）\n")
 if counts_exec_command > 0:
-    print(f"実行したコマンドの回数：{counts_exec_command},成功率：{counts_success_command / counts_exec_command}\n")
+    print(
+        f"実行したコマンドの回数：{counts_exec_command},成功率：{counts_success_command / counts_exec_command}\n"
+    )
 if counts_exec_command + counts_stop_command > 0:
-    print(f"途中で止めたコマンドの回数：{counts_stop_command},途中でやめた率：{counts_stop_command / (counts_exec_command + counts_stop_command)}\n")
+    print(
+        f"途中で止めたコマンドの回数：{counts_stop_command},途中でやめた率：{counts_stop_command / (counts_exec_command + counts_stop_command)}\n"
+    )
 if cmd_typo:
     print(f"平均的な余分type数：{sum(cmd_typo) / len(cmd_typo)}\n")

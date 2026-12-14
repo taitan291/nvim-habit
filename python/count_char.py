@@ -2,7 +2,6 @@ import sys
 from collections import Counter
 
 import orjson
-import pynvim
 
 temp_path = sys.argv[1]
 top_n = int(sys.argv[2])
