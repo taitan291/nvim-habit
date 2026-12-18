@@ -16,5 +16,6 @@ vimUtils.buildVimPlugin {
   passthru.python3Dependencies = ps: [
     ps.pynvim
     ps.orjson
+    ps.matplotlib
   ];
 }

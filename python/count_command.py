@@ -1,9 +1,8 @@
 import sys
 from collections import Counter
 
-import orjson
-
 from logs import load_logs
+from render import emit
 
 CMDLINE_START_MODES = ("n", "v", "V", "\x16")
 BACKSPACE_KEYS = ("<BS>", "<C-H>")
@@ -81,7 +80,7 @@ def analyze(records, top_n, exec_keys, abort_keys):
     return result
 
 
-def format_lines(result):
+def summary_lines(result):
     lines = [" よく使うコマンド"]
     for rank, item in enumerate(result["top"], start=1):
         lines.append(f"  {rank}. :{item['cmd']}  {item['count']}回")
@@ -90,7 +89,7 @@ def format_lines(result):
         success = result["success"]
         lines.append(f" 成功率: {success['rate']:.1%} ({success['total']}回中)")
     abort = result["abort"]
-    lines.append(f" キャンセル率: {abort['rate']:.1%} ({abort['count']}回)")
+    lines.append(f" キャンセル率: {abort['rate']:.1%}")
     if "backspace" in result:
         backspace = result["backspace"]
         lines.append(f" <BS>を使った割合: {backspace['rate']:.1%}")
@@ -100,15 +99,11 @@ def format_lines(result):
 
 def main():
     log_path = sys.argv[1]
-    top_n = int(sys.argv[2])
-    exec_keys = sys.argv[3].split(",")
-    abort_keys = sys.argv[4].split(",")
+    top_n = int(sys.argv[4])
+    exec_keys = sys.argv[5].split(",")
+    abort_keys = sys.argv[6].split(",")
     result = analyze(load_logs(log_path), top_n, exec_keys, abort_keys)
-    if "error" in result:
-        output = result
-    else:
-        output = {"title": "コマンドの統計", "lines": format_lines(result)}
-    print(orjson.dumps(output).decode())
+    emit("コマンドの統計", result, summary_lines)
 
 
 if __name__ == "__main__":

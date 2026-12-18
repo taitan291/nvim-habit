@@ -1,17 +1,257 @@
 local M = {}
 
-function M.open(title, lines)
-	local buf = vim.api.nvim_create_buf(false, true)
-	vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-	vim.bo[buf].modifiable = false
-	vim.bo[buf].bufhidden = "wipe"
+local MENU_HEADER = 2
+local MENU_FOOTER = " 数字/<CR>: 実行  <BS>: メニュー  q: 閉じる "
 
-	local width = vim.fn.strdisplaywidth(title) + 4
-	for _, line in ipairs(lines) do
-		width = math.max(width, vim.fn.strdisplaywidth(line))
+local components = setmetatable({}, {
+	__index = function(cache, name)
+		local ok, component = pcall(require, "typolog.ui.components." .. name)
+		cache[name] = ok and component or false
+		return cache[name]
+	end,
+})
+
+local function set_footer(state, text)
+	if vim.api.nvim_win_is_valid(state.win) then
+		vim.api.nvim_win_set_config(state.win, { footer = text, footer_pos = "center" })
 	end
-	width = math.min(width + 2, vim.o.columns - 4)
-	local height = math.min(#lines, vim.o.lines - 4)
+end
+
+local function set_title(state, title)
+	if vim.api.nvim_win_is_valid(state.win) then
+		vim.api.nvim_win_set_config(state.win, { title = " " .. title .. " ", title_pos = "center" })
+	end
+end
+
+local function clear_from(state, index)
+	for i = #state.rendered, index, -1 do
+		local entry = state.rendered[i]
+		if entry.cleanup then
+			entry.cleanup()
+		end
+		state.rendered[i] = nil
+	end
+end
+
+local function first_changed(state, blocks)
+	for i, entry in ipairs(state.rendered) do
+		if not vim.deep_equal(entry.block, blocks[i]) then
+			return i
+		end
+	end
+	return #state.rendered + 1
+end
+
+local function render_blocks(state, blocks, keep_same)
+	if not vim.api.nvim_win_is_valid(state.win) then
+		return
+	end
+	local start = keep_same and first_changed(state, blocks) or 1
+	clear_from(state, start)
+
+	local previous = state.rendered[start - 1]
+	local row = previous and previous.row + previous.rows or 0
+
+	vim.bo[state.buf].modifiable = true
+	vim.api.nvim_buf_set_lines(state.buf, row, -1, false, { "" })
+	for i = start, #blocks do
+		local block = blocks[i]
+		local component = components[block.type]
+		local rows, cleanup = 0, nil
+		if component then
+			rows, cleanup = component.render(state.win, state.buf, block, row)
+		else
+			vim.notify("typolog: 知らない表示の種類です: " .. tostring(block.type), vim.log.levels.WARN)
+		end
+		state.rendered[i] = { block = block, row = row, rows = rows, cleanup = cleanup }
+		row = row + rows
+	end
+	if row > 0 then
+		vim.api.nvim_buf_set_lines(state.buf, row, row + 1, false, {})
+	end
+	vim.bo[state.buf].modifiable = false
+end
+
+local function show(state, title, blocks, cursor_line)
+	set_title(state, title)
+	render_blocks(state, blocks, false)
+	pcall(vim.api.nvim_win_set_cursor, state.win, { cursor_line or 1, 0 })
+end
+
+local function text_blocks(lines)
+	return { { type = "text", lines = lines } }
+end
+
+local function analysis_footer(state)
+	local adjust = state.analysis and state.analysis.adjust
+	if not adjust then
+		return " <BS>: メニュー  q: 閉じる "
+	end
+	return string.format(
+		" %s: %s%s  +/-: 変更  =: 入力  <BS>: メニュー  q: 閉じる ",
+		adjust.label,
+		tostring(state.params[adjust.param]),
+		adjust.unit
+	)
+end
+
+local function show_menu(state)
+	state.request_id = state.request_id + 1
+	state.in_menu = true
+	state.analysis = nil
+	set_footer(state, MENU_FOOTER)
+	local lines = { " 見たい分析を選んでください", "" }
+	for i, analysis in ipairs(state.analyses) do
+		table.insert(lines, string.format("  [%d] %s", i, analysis.name))
+	end
+	show(state, "Typolog", text_blocks(lines), MENU_HEADER + 1)
+end
+
+local function discard(output)
+	for _, block in ipairs(output.blocks or {}) do
+		if block.path then
+			os.remove(block.path)
+		end
+	end
+end
+
+local function start(state, analysis, params, on_output)
+	state.request_id = state.request_id + 1
+	local my_id = state.request_id
+	state.in_menu = false
+	state.analysis = analysis
+	analysis.run(function(output)
+		if my_id ~= state.request_id or not vim.api.nvim_win_is_valid(state.win) then
+			discard(output)
+			return
+		end
+		state.params = output.params or {}
+		on_output(output)
+		set_footer(state, analysis_footer(state))
+	end, params)
+end
+
+local function run(state, analysis)
+	state.params = {}
+	show(state, analysis.name, text_blocks({ "", " 分析中..." }))
+	set_footer(state, " 分析中... ")
+	start(state, analysis, nil, function(output)
+		show(state, output.title, output.blocks or {})
+	end)
+end
+
+local function redraw(state, params)
+	set_footer(state, " 描き直し中... ")
+	start(state, state.analysis, params, function(output)
+		local cursor = vim.api.nvim_win_get_cursor(state.win)
+		set_title(state, output.title)
+		render_blocks(state, output.blocks or {}, true)
+		pcall(vim.api.nvim_win_set_cursor, state.win, cursor)
+	end)
+end
+
+local function adjustable(state)
+	local adjust = state.analysis and state.analysis.adjust
+	if state.in_menu or not adjust or not state.params[adjust.param] then
+		return nil
+	end
+	return adjust
+end
+
+local function step(state, direction)
+	local adjust = adjustable(state)
+	if not adjust then
+		return
+	end
+	local value = state.params[adjust.param]
+	local next_value
+	for _, candidate in ipairs(adjust.steps) do
+		if direction > 0 and candidate > value then
+			next_value = candidate
+			break
+		end
+		if direction < 0 and candidate < value then
+			next_value = candidate
+		end
+	end
+	if next_value then
+		redraw(state, { [adjust.param] = next_value })
+	end
+end
+
+local function input_value(state)
+	local adjust = adjustable(state)
+	if not adjust then
+		return
+	end
+	vim.ui.input({ prompt = string.format("%s(%s): ", adjust.label, adjust.unit) }, function(text)
+		local value = tonumber(text)
+		if not value or value < 1 or value ~= math.floor(value) then
+			if text and text ~= "" then
+				vim.notify("typolog: 1以上の整数を入力してください", vim.log.levels.WARN)
+			end
+			return
+		end
+		redraw(state, { [adjust.param] = value })
+	end)
+end
+
+local function close(state)
+	state.request_id = state.request_id + 1
+	clear_from(state, 1)
+	if vim.api.nvim_win_is_valid(state.win) then
+		vim.api.nvim_win_close(state.win, true)
+	end
+end
+
+local function set_keymaps(state)
+	local function map(key, fn)
+		vim.keymap.set("n", key, fn, { buffer = state.buf, nowait = true })
+	end
+
+	for i, analysis in ipairs(state.analyses) do
+		map(tostring(i), function()
+			run(state, analysis)
+		end)
+	end
+
+	map("<CR>", function()
+		if not state.in_menu then
+			return
+		end
+		local index = vim.api.nvim_win_get_cursor(state.win)[1] - MENU_HEADER
+		if state.analyses[index] then
+			run(state, state.analyses[index])
+		end
+	end)
+
+	map("<BS>", function()
+		show_menu(state)
+	end)
+	map("+", function()
+		step(state, 1)
+	end)
+	map("-", function()
+		step(state, -1)
+	end)
+	map("=", function()
+		input_value(state)
+	end)
+
+	for _, key in ipairs({ "q", "<Esc>" }) do
+		map(key, function()
+			close(state)
+		end)
+	end
+end
+
+function M.open(analyses)
+	local buf = vim.api.nvim_create_buf(false, true)
+	vim.bo[buf].bufhidden = "wipe"
+	vim.bo[buf].modifiable = false
+
+	local width = math.floor(vim.o.columns * 0.8)
+	local height = math.floor(vim.o.lines * 0.8)
 
 	local win = vim.api.nvim_open_win(buf, true, {
 		relative = "editor",
@@ -21,15 +261,34 @@ function M.open(title, lines)
 		col = math.floor((vim.o.columns - width) / 2),
 		style = "minimal",
 		border = "rounded",
-		title = " " .. title .. " ",
+		title = " Typolog ",
 		title_pos = "center",
+		footer = MENU_FOOTER,
+		footer_pos = "center",
 	})
 
-	for _, key in ipairs({ "q", "<Esc>" }) do
-		vim.keymap.set("n", key, function()
-			vim.api.nvim_win_close(win, true)
-		end, { buffer = buf, nowait = true })
-	end
+	local state = {
+		analyses = analyses,
+		buf = buf,
+		win = win,
+		in_menu = false,
+		request_id = 0,
+		analysis = nil,
+		params = {},
+		rendered = {},
+	}
+
+	vim.api.nvim_create_autocmd("WinClosed", {
+		pattern = tostring(win),
+		once = true,
+		callback = function()
+			state.request_id = state.request_id + 1
+			clear_from(state, 1)
+		end,
+	})
+
+	set_keymaps(state)
+	show_menu(state)
 end
 
 return M
