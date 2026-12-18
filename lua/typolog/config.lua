@@ -1,7 +1,5 @@
 local M = {}
 local default_options = {
-	top_keys = 5,
-	top_commands = 5,
 	graph = "auto",
 	bin_seconds = 60,
 	commands = {

@@ -43,7 +43,7 @@ def collect_typed_commands(records, exec_keys, abort_keys):
     return typed_commands
 
 
-def analyze(records, top_n, exec_keys, abort_keys):
+def analyze(records, exec_keys, abort_keys):
     cmd_records = [r for r in records if r.get("type") == "cmd" and r.get("cmd")]
     if not cmd_records:
         return {"error": "コマンドの記録がまだありません"}
@@ -53,8 +53,8 @@ def analyze(records, top_n, exec_keys, abort_keys):
 
     counts = Counter(record["cmd"] for record in executed)
     result = {
-        "top": [
-            {"cmd": cmd, "count": count} for cmd, count in counts.most_common(top_n)
+        "commands": [
+            {"cmd": cmd, "count": count} for cmd, count in counts.most_common()
         ],
         "abort": {"count": len(aborted), "rate": len(aborted) / len(cmd_records)},
     }
@@ -81,10 +81,7 @@ def analyze(records, top_n, exec_keys, abort_keys):
 
 
 def summary_lines(result):
-    lines = [" よく使うコマンド"]
-    for rank, item in enumerate(result["top"], start=1):
-        lines.append(f"  {rank}. :{item['cmd']}  {item['count']}回")
-    lines.append("")
+    lines = []
     if "success" in result:
         success = result["success"]
         lines.append(f" 成功率: {success['rate']:.1%} ({success['total']}回中)")
@@ -94,16 +91,37 @@ def summary_lines(result):
         backspace = result["backspace"]
         lines.append(f" <BS>を使った割合: {backspace['rate']:.1%}")
         lines.append(f" 1コマンドの平均<BS>: {backspace['avg']:.2f}回")
+    lines.append("")
     return lines
+
+
+def table_of(result):
+    total = sum(item["count"] for item in result["commands"])
+    return {
+        "columns": [
+            {"name": "順位", "align": "right"},
+            {"name": "コマンド"},
+            {"name": "回数", "align": "right"},
+            {"name": "割合", "align": "right"},
+        ],
+        "rows": [
+            [
+                str(rank),
+                f":{item['cmd']}",
+                str(item["count"]),
+                f"{item['count'] / total:.1%}",
+            ]
+            for rank, item in enumerate(result["commands"], start=1)
+        ],
+    }
 
 
 def main():
     log_path = sys.argv[1]
-    top_n = int(sys.argv[4])
-    exec_keys = sys.argv[5].split(",")
-    abort_keys = sys.argv[6].split(",")
-    result = analyze(load_logs(log_path), top_n, exec_keys, abort_keys)
-    emit("コマンドの統計", result, summary_lines)
+    exec_keys = sys.argv[4].split(",")
+    abort_keys = sys.argv[5].split(",")
+    result = analyze(load_logs(log_path), exec_keys, abort_keys)
+    emit("コマンドの統計", result, summary_lines, table_of=table_of)
 
 
 if __name__ == "__main__":

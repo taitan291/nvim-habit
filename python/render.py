@@ -94,6 +94,27 @@ def render_image(chart, path):
     plt.close(fig)
 
 
+def format_row(cells, columns):
+    parts = []
+    for cell, column in zip(cells, columns):
+        space = " " * (column["width"] - display_width(cell))
+        parts.append(space + cell if column.get("align") == "right" else cell + space)
+    return " " + "  ".join(parts).rstrip()
+
+
+def table_block(table):
+    columns = [dict(column) for column in table["columns"]]
+    for i, column in enumerate(columns):
+        widths = [display_width(row[i]) for row in table["rows"]]
+        column["width"] = max([display_width(column["name"]), *widths])
+    names = [column["name"] for column in columns]
+    return {
+        "type": "table",
+        "header": format_row(names, columns),
+        "rows": [format_row(row, columns) for row in table["rows"]],
+    }
+
+
 def text_block(lines):
     return {"type": "text", "lines": lines}
 
@@ -109,7 +130,7 @@ def chart_block(chart, fmt, image_path):
     return {"type": "image", "path": image_path, "fallback": text_lines}
 
 
-def emit(title, result, summary_lines, chart_of=None):
+def emit(title, result, summary_lines, chart_of=None, table_of=None):
     fmt = sys.argv[2]
     image_path = sys.argv[3]
     if "error" in result:
@@ -125,4 +146,6 @@ def emit(title, result, summary_lines, chart_of=None):
         chart = chart_of(result)
         output["params"] = chart.get("params", {})
         output["blocks"].append(chart_block(chart, fmt, image_path))
+    if table_of:
+        output["blocks"].append(table_block(table_of(result)))
     print(orjson.dumps(output).decode())

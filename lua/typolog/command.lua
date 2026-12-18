@@ -66,13 +66,12 @@ local function run_python(script_name, args, on_done)
 end
 
 function M.count_char(on_done)
-	run_python("count_char.py", { tostring(config.options.top_keys) }, on_done)
+	run_python("count_char.py", {}, on_done)
 end
 
 function M.count_command(on_done)
 	local options = config.options
 	run_python("count_command.py", {
-		tostring(options.top_commands),
 		table.concat(options.commands.exec_keys, ","),
 		table.concat(options.commands.abort_keys, ","),
 	}, on_done)
