@@ -1,79 +1,115 @@
 import sys
 from collections import Counter
+
 import orjson
 
-temp_path = sys.argv[1]
-top_n = int(sys.argv[2])
-stop_maps = sys.argv[3].split(",")
-exec_maps = sys.argv[4].split(",")
+from logs import load_logs
 
-cmd_nvim = []
-cmd_type = []
-counts_stop_command = 0
-counts_exec_command = 0
-counts_success_command = 0
+CMDLINE_START_MODES = ("n", "v", "V", "\x16")
+BACKSPACE_KEYS = ("<BS>", "<C-H>")
 
-search = False
 
-with open(temp_path, "rb") as f:
-    keys = []
-    for line in f:
-        if not line.strip():
+def is_aborted(record):
+    return record.get("aborted", record.get("isExec", False))
+
+
+def is_success(record):
+    return record.get("success", record.get("isSuccess", False))
+
+
+def collect_typed_commands(records, exec_keys, abort_keys):
+    typed_commands = []
+    keys = None
+    for record in records:
+        if record.get("type") != "key":
             continue
-        record = orjson.loads(line)
-        get_type = record.get("type")
-        get_key = record.get("key")
-        get_mode = record.get("mode")
-        get_bool_exec = record.get("isExec")
-        get_bool_ok = record.get("isSuccess")
+        key = record.get("key")
+        mode = record.get("mode", "")
 
-        if get_type == "key":
-            if search:
-                if get_mode == "c":
-                    if not any(get_key == n for n in exec_maps):
-                        continue
-                    elif not any(get_key == n for n in stop_maps):
-                        search = False
-                        keys = []
-                    else:
-                        keys.append(record["key"])
-                else:
-                    search = False
-                    cmd_type.append("".join(keys))
-                    keys = []
-            else:
-                if get_key == ":" and get_mode == "n":
-                    search = True
-        elif get_type == "cmd":
-            cmd_nvim.append(record["cmd"])
-            if get_bool_exec:
-                counts_stop_command += 1
-            else:
-                counts_exec_command += 1
-                if get_bool_ok:
-                    counts_success_command += 1
+        if keys is not None and not mode.startswith("c"):
+            keys = None
 
-cmd_typo = []
-for typed, cmd in zip(cmd_type, cmd_nvim):
-    cmd_typo.append(len(typed) - len(cmd))
+        if keys is None:
+            if key == ":" and mode.startswith(CMDLINE_START_MODES):
+                keys = []
+            continue
 
-counts_nvim = Counter(cmd_nvim)
-if not counts_nvim:
-    print("コマンドの記録がまだありません\n")
-    sys.exit()
+        if key in exec_keys:
+            typed_commands.append(keys)
+            keys = None
+        elif key in abort_keys:
+            keys = None
+        else:
+            keys.append(key)
+    return typed_commands
 
-most_common = []
-count = []
 
-for i, (most_common, count) in enumerate(counts_nvim.most_common(top_n), start=1):
-    print(f"{i}番目に多いコマンド: {most_common}（{count}回）\n")
-if counts_exec_command > 0:
-    print(
-        f"実行したコマンドの回数：{counts_exec_command},成功率：{counts_success_command / counts_exec_command}\n"
-    )
-if counts_exec_command + counts_stop_command > 0:
-    print(
-        f"途中で止めたコマンドの回数：{counts_stop_command},途中でやめた率：{counts_stop_command / (counts_exec_command + counts_stop_command)}\n"
-    )
-if cmd_typo:
-    print(f"平均的な余分type数：{sum(cmd_typo) / len(cmd_typo)}\n")
+def analyze(records, top_n, exec_keys, abort_keys):
+    cmd_records = [r for r in records if r.get("type") == "cmd" and r.get("cmd")]
+    if not cmd_records:
+        return {"error": "コマンドの記録がまだありません"}
+
+    aborted = [record for record in cmd_records if is_aborted(record)]
+    executed = [record for record in cmd_records if not is_aborted(record)]
+
+    counts = Counter(record["cmd"] for record in executed)
+    result = {
+        "top": [
+            {"cmd": cmd, "count": count} for cmd, count in counts.most_common(top_n)
+        ],
+        "abort": {"count": len(aborted), "rate": len(aborted) / len(cmd_records)},
+    }
+
+    if executed:
+        success_count = sum(1 for record in executed if is_success(record))
+        result["success"] = {
+            "count": success_count,
+            "total": len(executed),
+            "rate": success_count / len(executed),
+        }
+
+    typed_commands = collect_typed_commands(records, exec_keys, abort_keys)
+    if typed_commands:
+        bs_counts = [
+            sum(1 for key in keys if key in BACKSPACE_KEYS) for keys in typed_commands
+        ]
+        result["backspace"] = {
+            "avg": sum(bs_counts) / len(bs_counts),
+            "rate": sum(1 for n in bs_counts if n > 0) / len(bs_counts),
+        }
+
+    return result
+
+
+def format_lines(result):
+    lines = [" よく使うコマンド"]
+    for rank, item in enumerate(result["top"], start=1):
+        lines.append(f"  {rank}. :{item['cmd']}  {item['count']}回")
+    lines.append("")
+    if "success" in result:
+        success = result["success"]
+        lines.append(f" 成功率: {success['rate']:.1%} ({success['total']}回中)")
+    abort = result["abort"]
+    lines.append(f" キャンセル率: {abort['rate']:.1%} ({abort['count']}回)")
+    if "backspace" in result:
+        backspace = result["backspace"]
+        lines.append(f" <BS>を使った割合: {backspace['rate']:.1%}")
+        lines.append(f" 1コマンドの平均<BS>: {backspace['avg']:.2f}回")
+    return lines
+
+
+def main():
+    log_path = sys.argv[1]
+    top_n = int(sys.argv[2])
+    exec_keys = sys.argv[3].split(",")
+    abort_keys = sys.argv[4].split(",")
+    result = analyze(load_logs(log_path), top_n, exec_keys, abort_keys)
+    if "error" in result:
+        output = result
+    else:
+        output = {"title": "コマンドの統計", "lines": format_lines(result)}
+    print(orjson.dumps(output).decode())
+
+
+if __name__ == "__main__":
+    main()

@@ -1,28 +1,33 @@
 local M = {}
 vim.fn.mkdir(vim.fn.stdpath("data") .. "/typolog/", "p")
-local logs_path = vim.fn.stdpath("data") .. "/typolog/logs.jsonl"
+local log_path = vim.fn.stdpath("data") .. "/typolog/logs.jsonl"
 
-local logs_cache = {}
+local pending = {}
 
-function M.time()
+function M.now_ms()
 	local sec, usec = vim.uv.gettimeofday()
-	local ms = math.floor(sec * 1000 + usec / 1000)
-	return ms
+	return math.floor(sec * 1000 + usec / 1000)
 end
 
-function M.add(log)
-	table.insert(logs_cache, vim.json.encode(log))
-	if #logs_cache >= 50 then
+function M.add(record)
+	table.insert(pending, vim.json.encode(record))
+	if #pending >= 50 then
 		M.flush()
 	end
 end
 
 function M.flush()
-	local text = table.concat(logs_cache, "\n") .. "\n"
-	local f = io.open(logs_path, "a")
-	f:write(text)
-	f:close()
-	logs_cache = {}
+	if #pending == 0 then
+		return
+	end
+	local file, err = io.open(log_path, "a")
+	if not file then
+		vim.notify("typolog: ログを書き込めません: " .. tostring(err), vim.log.levels.ERROR)
+		return
+	end
+	file:write(table.concat(pending, "\n") .. "\n")
+	file:close()
+	pending = {}
 end
 
 return M

@@ -1,12 +1,12 @@
 local M = {}
-local default_config = {
-	top_char = 5,
-	top_command = 5,
+local default_options = {
+	top_keys = 5,
+	top_commands = 5,
 	commands = {
-		stop_maps = { "<CR>", "<C-m>", "<C-j>", "<NL>" },
-		exec_maps = { "<Esc>", "<C-[>", "<C-c>" },
+		exec_keys = { "<CR>", "<C-M>", "<C-J>", "<NL>" },
+		abort_keys = { "<Esc>", "<C-[>", "<C-C>" },
 	},
 }
-M.options = vim.deepcopy(default_config)
+M.options = vim.deepcopy(default_options)
 
 return M

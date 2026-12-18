@@ -1,38 +1,34 @@
-local reg_log = require("typolog.log")
-local session_pid
+local logger = require("typolog.log")
+local session_id
 
 vim.api.nvim_create_autocmd("VimEnter", {
 	callback = function()
-		session_pid = reg_log.time() .. vim.fn.getpid()
-		local log = { type = "session_start", t = reg_log.time(), session = session_pid }
-		reg_log.add(log)
+		session_id = logger.now_ms() .. "-" .. vim.fn.getpid()
+		logger.add({ type = "session_start", t = logger.now_ms(), session = session_id })
 	end,
 })
 
 vim.api.nvim_create_autocmd("VimLeavePre", {
 	callback = function()
-		local log = { type = "session_end", t = reg_log.time(), session = session_pid }
-		reg_log.add(log)
-		reg_log.flush()
+		logger.add({ type = "session_end", t = logger.now_ms(), session = session_id })
+		logger.flush()
 	end,
 })
 
 vim.api.nvim_create_autocmd("CmdlineLeave", {
 	pattern = ":",
 	callback = function()
-		local event = vim.v.event.abort
-		if event then
-			local log = { type = "cmd", t = reg_log.time(), cmd = vim.fn.getcmdline(), isExec = event }
-			reg_log.add(log)
+		local cmd = vim.fn.getcmdline()
+
+		if vim.v.event.abort then
+			logger.add({ type = "cmd", t = logger.now_ms(), cmd = cmd, aborted = true })
+			return
 		end
 
 		vim.v.errmsg = ""
-
 		vim.schedule(function()
-			local success = (vim.v.errmsg == "")
-			local log =
-				{ type = "cmd", t = reg_log.time(), cmd = vim.fn.getcmdline(), isExec = event, isSuccess = success }
-			reg_log.add(log)
+			local success = vim.v.errmsg == ""
+			logger.add({ type = "cmd", t = logger.now_ms(), cmd = cmd, aborted = false, success = success })
 		end)
 	end,
 })
