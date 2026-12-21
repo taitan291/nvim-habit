@@ -1,5 +1,6 @@
 import orjson
 
+
 def load_logs(path):
     records = []
     with open(path, encoding="utf-8", errors="replace") as f:
