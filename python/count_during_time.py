@@ -5,9 +5,6 @@ from statistics import mean, median
 from logs import load_logs
 from render import emit
 
-BIN_SECONDS = (5, 10, 20, 30, 60)
-MAX_BINS = 8
-
 
 def is_aborted(record):
     return record.get("aborted", False)
@@ -93,11 +90,11 @@ def summary_lines(result):
     ]
 
 
-def bin_width(max_seconds):
-    for width in BIN_SECONDS:
-        if max_seconds / width < MAX_BINS:
+def bin_width(max_seconds, steps, max_bins):
+    for width in steps:
+        if max_seconds / width < max_bins:
             return width
-    return BIN_SECONDS[-1]
+    return steps[-1]
 
 
 def format_edge(seconds):
@@ -114,9 +111,9 @@ def format_width(seconds):
     return f"{seconds}秒"
 
 
-def histogram(durations, width):
+def histogram(durations, width, steps, max_bins):
     seconds = [duration / 1000 for duration in durations]
-    width = width or bin_width(max(seconds))
+    width = width or bin_width(max(seconds), steps, max_bins)
     counts = Counter(int(s // width) for s in seconds)
     bins = [
         {"start": i * width, "middle": (i + 0.5) * width, "count": counts[i]}
@@ -126,7 +123,12 @@ def histogram(durations, width):
 
 
 def chart_of(result):
-    bins, width = histogram(result["durations"], result["bin_seconds"])
+    bins, width = histogram(
+        result["durations"],
+        result["bin_seconds"],
+        result["bin_steps"],
+        result["max_bins"],
+    )
     mean_seconds = result["duration"]["mean"] / 1000
     median_seconds = result["duration"]["median"] / 1000
     return {
@@ -172,8 +174,16 @@ def chart_of(result):
 def main():
     log_path = sys.argv[1]
     bin_seconds = int(sys.argv[4]) if len(sys.argv) > 4 else 0
+    bin_steps = (
+        sorted(int(step) for step in sys.argv[5].split(",") if step)
+        if len(sys.argv) > 5
+        else [60]
+    )
+    max_bins = int(sys.argv[6]) if len(sys.argv) > 6 else 8
     result = analyze(load_logs(log_path))
     result["bin_seconds"] = bin_seconds
+    result["bin_steps"] = bin_steps or [60]
+    result["max_bins"] = max_bins
     emit("起動ごとの統計", result, summary_lines, chart_of)
 
 

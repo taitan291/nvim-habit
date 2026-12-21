@@ -1,4 +1,5 @@
 local M = {}
+local config = require("typolog.config")
 vim.fn.mkdir(vim.fn.stdpath("data") .. "/typolog/", "p")
 local log_path = vim.fn.stdpath("data") .. "/typolog/logs.jsonl"
 
@@ -11,7 +12,7 @@ end
 
 function M.add(record)
 	table.insert(pending, vim.json.encode(record))
-	if #pending >= 50 then
+	if #pending >= config.options.log.flush_every then
 		M.flush()
 	end
 end

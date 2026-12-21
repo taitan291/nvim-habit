@@ -1,7 +1,14 @@
 local M = {}
 local default_options = {
 	graph = "auto",
-	bin_seconds = 60,
+	log = {
+		flush_every = 50,
+	},
+	during_time = {
+		bin_seconds = 60,
+		bin_steps = { 5, 10, 20, 30, 60 },
+		max_bins = 8,
+	},
 	commands = {
 		exec_keys = { "<CR>", "<C-M>", "<C-J>", "<NL>" },
 		abort_keys = { "<Esc>", "<C-[>", "<C-C>" },

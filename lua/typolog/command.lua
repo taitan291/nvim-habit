@@ -78,8 +78,13 @@ function M.count_command(on_done)
 end
 
 function M.count_during_time(on_done, params)
-	local bin_seconds = params and params.bin_seconds or config.options.bin_seconds
-	run_python("count_during_time.py", { tostring(bin_seconds) }, on_done)
+	local options = config.options.during_time
+	local bin_seconds = params and params.bin_seconds or options.bin_seconds
+	run_python("count_during_time.py", {
+		tostring(bin_seconds),
+		table.concat(options.bin_steps, ","),
+		tostring(options.max_bins),
+	}, on_done)
 end
 
 M.analyses = {
@@ -92,7 +97,7 @@ M.analyses = {
 			param = "bin_seconds",
 			label = "区間",
 			unit = "秒",
-			steps = { 5, 10, 20, 30, 60 },
+			steps = config.options.during_time.bin_steps,
 		},
 	},
 }
