@@ -20,6 +20,7 @@ lib.nixvim.plugins.mkNeovimPlugin {
   };
   extraConfig = cfg: {
     plugins.image.enable = lib.mkIf cfg.image.enable true;
+    extraPackages = [pkgs.imagemagick];
   };
   settingsOptions = {
     graph = lib.nixvim.defaultNullOpts.mkEnum ["auto" "text"] "auto" "グラフの表示方法";
