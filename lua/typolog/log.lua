@@ -23,7 +23,7 @@ function M.flush()
 	end
 	local file, err = io.open(log_path, "a")
 	if not file then
-		vim.notify("typolog: ログを書き込めません: " .. tostring(err), vim.log.levels.ERROR)
+		vim.notify(require("typolog.i18n").t("log_write_failed", tostring(err)), vim.log.levels.ERROR)
 		return
 	end
 	file:write(table.concat(pending, "\n") .. "\n")

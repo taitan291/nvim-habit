@@ -2,6 +2,7 @@ import sys
 from collections import Counter
 from statistics import mean, median
 
+from i18n import t
 from logs import load_logs
 from render import emit
 
@@ -39,7 +40,7 @@ def collect_sessions(records):
 def analyze(records):
     sessions = collect_sessions(records)
     if not sessions:
-        return {"error": "起動から終了までの記録がまだありません"}
+        return {"error": t("during_time.empty")}
 
     durations = [session["duration"] for session in sessions]
     return {
@@ -63,30 +64,30 @@ def format_duration(ms, with_ms=False):
     hours, seconds = divmod(seconds, 3600)
     minutes, seconds = divmod(seconds, 60)
     if hours:
-        text = f"{hours}時間{minutes}分{seconds}秒"
+        text = t("duration.hms", h=hours, m=minutes, s=seconds)
     elif minutes:
-        text = f"{minutes}分{seconds}秒"
+        text = t("duration.ms", m=minutes, s=seconds)
     else:
-        text = f"{seconds}秒"
+        text = t("duration.s", s=seconds)
     if with_ms:
-        text += f"{millis}ms"
+        text += t("duration.millis", value=millis)
     return text
 
 
 def summary_lines(result):
     duration = result["duration"]
     return [
-        f" 起動回数: {result['count']}回",
+        t("during_time.sessions", count=result["count"]),
         "",
-        " 起動時間",
-        f"  最長: {format_duration(duration['max'])}",
-        f"  最短: {format_duration(duration['min'], with_ms=True)}",
-        f"  平均: {format_duration(duration['mean'])}",
-        f"  中央値: {format_duration(duration['median'])}",
+        t("during_time.length"),
+        t("during_time.longest", value=format_duration(duration["max"])),
+        t("during_time.shortest", value=format_duration(duration["min"], with_ms=True)),
+        t("during_time.mean", value=format_duration(duration["mean"])),
+        t("during_time.median", value=format_duration(duration["median"])),
         "",
-        " 1回の起動あたり",
-        f"  平均キー数: {result['keys_mean']:.1f}回",
-        f"  平均コマンド数: {result['commands_mean']:.1f}回",
+        t("during_time.per_session"),
+        t("during_time.keys_mean", value=f"{result['keys_mean']:.1f}"),
+        t("during_time.commands_mean", value=f"{result['commands_mean']:.1f}"),
     ]
 
 
@@ -105,10 +106,10 @@ def format_edge(seconds):
 def format_width(seconds):
     minutes, seconds = divmod(seconds, 60)
     if minutes and seconds:
-        return f"{minutes}分{seconds}秒"
+        return t("duration.ms", m=minutes, s=seconds)
     if minutes:
-        return f"{minutes}分"
-    return f"{seconds}秒"
+        return t("duration.m", m=minutes)
+    return t("duration.s", s=seconds)
 
 
 def histogram(durations, width, steps, max_bins):
@@ -147,20 +148,20 @@ def chart_of(result):
         ],
         "items": [{"x": b["middle"] / 60, "value": b["count"]} for b in bins],
         "text": {
-            "title": "起動時間の分布",
-            "xlabel": f"横: 起動時間(分:秒, {format_width(width)}ごと)  縦: 回数",
+            "title": t("during_time.chart_title"),
+            "xlabel": t("during_time.chart_xlabel", width=format_width(width)),
             "end_label": format_edge(bins[-1]["start"] + width),
             "markers": [
                 {
                     "position": mean_seconds / width,
                     "symbol": "▲",
-                    "label": "平均",
+                    "label": t("during_time.marker_mean"),
                     "text": format_duration(result["duration"]["mean"]),
                 },
                 {
                     "position": median_seconds / width,
                     "symbol": "△",
-                    "label": "中央値",
+                    "label": t("during_time.marker_median"),
                     "text": format_duration(result["duration"]["median"]),
                 },
             ],
@@ -184,7 +185,7 @@ def main():
     result["bin_seconds"] = bin_seconds
     result["bin_steps"] = bin_steps or [60]
     result["max_bins"] = max_bins
-    emit("起動ごとの統計", result, summary_lines, chart_of)
+    emit(t("during_time.title"), result, summary_lines, chart_of)
 
 
 if __name__ == "__main__":

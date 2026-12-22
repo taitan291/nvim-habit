@@ -23,6 +23,7 @@ lib.nixvim.plugins.mkNeovimPlugin {
     extraPackages = [pkgs.imagemagick];
   };
   settingsOptions = {
+    lang = lib.nixvim.defaultNullOpts.mkEnum ["ja" "en"] "ja" "表示言語";
     graph = lib.nixvim.defaultNullOpts.mkEnum ["auto" "text"] "auto" "グラフの表示方法";
     log.flush_every = lib.nixvim.defaultNullOpts.mkUnsignedInt 50 "何件ためたら書き込むか";
     during_time = {

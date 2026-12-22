@@ -1,10 +1,11 @@
 local text = require("typolog.ui.components.text")
+local t = require("typolog.i18n").t
 
 local M = {}
 
 local function fallback(win, buf, block, row, message)
 	local lines = vim.deepcopy(block.fallback or {})
-	table.insert(lines, " 画像を表示できませんでした: " .. message)
+	table.insert(lines, t("image_failed", message))
 	return text.render(win, buf, { lines = lines }, row)
 end
 
@@ -17,7 +18,7 @@ end
 function M.render(win, buf, block, row)
 	local ok, image_api = pcall(require, "image")
 	if not ok then
-		return fallback(win, buf, block, row, "image.nvim がありません"), remove_file(block.path)
+		return fallback(win, buf, block, row, t("image_nvim_missing")), remove_file(block.path)
 	end
 
 	vim.api.nvim_buf_set_lines(buf, row, row, false, { "" })
@@ -31,7 +32,7 @@ function M.render(win, buf, block, row)
 	})
 	if not image then
 		vim.api.nvim_buf_set_lines(buf, row, row + 1, false, {})
-		return fallback(win, buf, block, row, "画像を読めません"), remove_file(block.path)
+		return fallback(win, buf, block, row, t("image_unreadable")), remove_file(block.path)
 	end
 
 	local rendered, err = pcall(image.render, image)

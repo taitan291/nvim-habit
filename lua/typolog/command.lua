@@ -3,6 +3,8 @@ local M = {}
 local config = require("typolog.config")
 local logger = require("typolog.log")
 local ui = require("typolog.ui")
+local i18n = require("typolog.i18n")
+local t = i18n.t
 
 local log_path = vim.fn.stdpath("data") .. "/typolog/logs.jsonl"
 local image_dir = vim.fn.stdpath("cache") .. "/typolog"
@@ -23,9 +25,9 @@ local function error_output(message)
 		table.insert(lines, " " .. line)
 	end
 	if #lines == 0 then
-		lines = { " 原因不明のエラーです" }
+		lines = { t("unknown_error") }
 	end
-	return { title = "エラー", blocks = { { type = "text", lines = lines } } }
+	return { title = t("error_title"), blocks = { { type = "text", lines = lines } } }
 end
 
 local function run_python(script_name, args, on_done)
@@ -33,7 +35,7 @@ local function run_python(script_name, args, on_done)
 
 	local script_path = vim.api.nvim_get_runtime_file("python/" .. script_name, false)[1]
 	if not script_path then
-		on_done(error_output(script_name .. " が見つかりません"))
+		on_done(error_output(t("script_not_found", script_name)))
 		return
 	end
 
@@ -42,7 +44,7 @@ local function run_python(script_name, args, on_done)
 	local argv = { vim.g.python3_host_prog or "python3", script_path, log_path, graph_format(), image_path }
 	vim.list_extend(argv, args)
 
-	vim.system(argv, { text = true }, function(result)
+	vim.system(argv, { text = true, env = { TYPOLOG_LANG = i18n.lang() } }, function(result)
 		vim.schedule(function()
 			if result.code ~= 0 then
 				on_done(error_output(result.stderr))
@@ -51,12 +53,12 @@ local function run_python(script_name, args, on_done)
 
 			local ok, output = pcall(vim.json.decode, result.stdout)
 			if not ok then
-				on_done(error_output("JSONを読めません: " .. result.stdout))
+				on_done(error_output(t("json_parse_failed", result.stdout)))
 				return
 			end
 
 			if output.error then
-				on_done({ title = "お知らせ", blocks = { { type = "text", lines = { " " .. output.error } } } })
+				on_done({ title = t("notice_title"), blocks = { { type = "text", lines = { " " .. output.error } } } })
 				return
 			end
 
@@ -87,23 +89,26 @@ function M.count_during_time(on_done, params)
 	}, on_done)
 end
 
-M.analyses = {
-	{ name = "よく押すキー", run = M.count_char },
-	{ name = "コマンドの統計", run = M.count_command },
-	{
-		name = "起動ごとの統計",
-		run = M.count_during_time,
-		adjust = {
-			param = "bin_seconds",
-			label = "区間",
-			unit = "秒",
-			steps = config.options.during_time.bin_steps,
+-- setup() が後から呼ばれても設定が反映されるように、開くたびに組み立てる
+function M.analyses()
+	return {
+		{ name = t("analysis_count_char"), run = M.count_char },
+		{ name = t("analysis_count_command"), run = M.count_command },
+		{
+			name = t("analysis_count_during_time"),
+			run = M.count_during_time,
+			adjust = {
+				param = "bin_seconds",
+				label = t("adjust_interval"),
+				unit = t("unit_seconds"),
+				steps = config.options.during_time.bin_steps,
+			},
 		},
-	},
-}
+	}
+end
 
 vim.api.nvim_create_user_command("Typolog", function()
-	ui.open(M.analyses)
+	ui.open(M.analyses())
 end, {})
 
 return M

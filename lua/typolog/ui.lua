@@ -1,7 +1,8 @@
 local M = {}
 
+local t = require("typolog.i18n").t
+
 local MENU_HEADER = 2
-local MENU_FOOTER = " 数字/<CR>: 実行  <BS>: メニュー  q: 閉じる "
 
 local components = setmetatable({}, {
 	__index = function(cache, name)
@@ -61,7 +62,7 @@ local function render_blocks(state, blocks, keep_same)
 		if component then
 			rows, cleanup = component.render(state.win, state.buf, block, row)
 		else
-			vim.notify("typolog: 知らない表示の種類です: " .. tostring(block.type), vim.log.levels.WARN)
+			vim.notify(t("unknown_block", tostring(block.type)), vim.log.levels.WARN)
 		end
 		state.rendered[i] = { block = block, row = row, rows = rows, cleanup = cleanup }
 		row = row + rows
@@ -85,22 +86,17 @@ end
 local function analysis_footer(state)
 	local adjust = state.analysis and state.analysis.adjust
 	if not adjust then
-		return " <BS>: メニュー  q: 閉じる "
+		return t("analysis_footer")
 	end
-	return string.format(
-		" %s: %s%s  +/-: 変更  =: 入力  <BS>: メニュー  q: 閉じる ",
-		adjust.label,
-		tostring(state.params[adjust.param]),
-		adjust.unit
-	)
+	return t("adjust_footer", adjust.label, tostring(state.params[adjust.param]), adjust.unit)
 end
 
 local function show_menu(state)
 	state.request_id = state.request_id + 1
 	state.in_menu = true
 	state.analysis = nil
-	set_footer(state, MENU_FOOTER)
-	local lines = { " 見たい分析を選んでください", "" }
+	set_footer(state, t("menu_footer"))
+	local lines = { t("menu_prompt"), "" }
 	for i, analysis in ipairs(state.analyses) do
 		table.insert(lines, string.format("  [%d] %s", i, analysis.name))
 	end
@@ -133,15 +129,15 @@ end
 
 local function run(state, analysis)
 	state.params = {}
-	show(state, analysis.name, text_blocks({ "", " 分析中..." }))
-	set_footer(state, " 分析中... ")
+	show(state, analysis.name, text_blocks({ "", t("analyzing") }))
+	set_footer(state, t("analyzing") .. " ")
 	start(state, analysis, nil, function(output)
 		show(state, output.title, output.blocks or {})
 	end)
 end
 
 local function redraw(state, params)
-	set_footer(state, " 描き直し中... ")
+	set_footer(state, t("redrawing"))
 	start(state, state.analysis, params, function(output)
 		local cursor = vim.api.nvim_win_get_cursor(state.win)
 		set_title(state, output.title)
@@ -188,7 +184,7 @@ local function input_value(state)
 		local value = tonumber(text)
 		if not value or value < 1 or value ~= math.floor(value) then
 			if text and text ~= "" then
-				vim.notify("typolog: 1以上の整数を入力してください", vim.log.levels.WARN)
+				vim.notify(t("invalid_integer"), vim.log.levels.WARN)
 			end
 			return
 		end
@@ -263,7 +259,7 @@ function M.open(analyses)
 		border = "rounded",
 		title = " Typolog ",
 		title_pos = "center",
-		footer = MENU_FOOTER,
+		footer = t("menu_footer"),
 		footer_pos = "center",
 	})
 

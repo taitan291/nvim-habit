@@ -1,0 +1,86 @@
+import os
+
+MESSAGES = {
+    "ja": {
+        "col_rank": "順位",
+        "col_key": "キー",
+        "col_command": "コマンド",
+        "col_count": "回数",
+        "col_share": "割合",
+        "count_char.title": "よく押すキー",
+        "count_char.empty": "キーの記録がまだありません",
+        "count_char.summary": " 合計: {total} キー / {kinds} 種類",
+        "count_command.title": "コマンドの統計",
+        "count_command.empty": "コマンドの記録がまだありません",
+        "count_command.success_rate": " 成功率: {rate} ({total}回中)",
+        "count_command.cancel_rate": " キャンセル率: {rate}",
+        "count_command.bs_rate": " <BS>を使った割合: {rate}",
+        "count_command.bs_avg": " 1コマンドの平均<BS>: {avg}回",
+        "during_time.title": "起動ごとの統計",
+        "during_time.empty": "起動から終了までの記録がまだありません",
+        "during_time.sessions": " 起動回数: {count}回",
+        "during_time.length": " 起動時間",
+        "during_time.longest": "  最長: {value}",
+        "during_time.shortest": "  最短: {value}",
+        "during_time.mean": "  平均: {value}",
+        "during_time.median": "  中央値: {value}",
+        "during_time.per_session": " 1回の起動あたり",
+        "during_time.keys_mean": "  平均キー数: {value}回",
+        "during_time.commands_mean": "  平均コマンド数: {value}回",
+        "during_time.chart_title": "起動時間の分布",
+        "during_time.chart_xlabel": "横: 起動時間(分:秒, {width}ごと)  縦: 回数",
+        "during_time.marker_mean": "平均",
+        "during_time.marker_median": "中央値",
+        "duration.hms": "{h}時間{m}分{s}秒",
+        "duration.ms": "{m}分{s}秒",
+        "duration.m": "{m}分",
+        "duration.s": "{s}秒",
+        "duration.millis": "{value}ms",
+    },
+    "en": {
+        "col_rank": "Rank",
+        "col_key": "Key",
+        "col_command": "Command",
+        "col_count": "Count",
+        "col_share": "Share",
+        "count_char.title": "Most Used Keys",
+        "count_char.empty": "No key records yet",
+        "count_char.summary": " Total: {total} keys / {kinds} distinct",
+        "count_command.title": "Command Stats",
+        "count_command.empty": "No command records yet",
+        "count_command.success_rate": " Success rate: {rate} (of {total})",
+        "count_command.cancel_rate": " Cancel rate: {rate}",
+        "count_command.bs_rate": " Commands using <BS>: {rate}",
+        "count_command.bs_avg": " Avg <BS> per command: {avg}",
+        "during_time.title": "Per-Session Stats",
+        "during_time.empty": "No completed sessions yet",
+        "during_time.sessions": " Sessions: {count}",
+        "during_time.length": " Session length",
+        "during_time.longest": "  Longest: {value}",
+        "during_time.shortest": "  Shortest: {value}",
+        "during_time.mean": "  Mean: {value}",
+        "during_time.median": "  Median: {value}",
+        "during_time.per_session": " Per session",
+        "during_time.keys_mean": "  Avg keys: {value}",
+        "during_time.commands_mean": "  Avg commands: {value}",
+        "during_time.chart_title": "Session Length Distribution",
+        "during_time.chart_xlabel": "X: session length (min:sec, {width} bins)  Y: count",
+        "during_time.marker_mean": "Mean",
+        "during_time.marker_median": "Median",
+        "duration.hms": "{h}h {m}m {s}s",
+        "duration.ms": "{m}m {s}s",
+        "duration.m": "{m}m",
+        "duration.s": "{s}s",
+        "duration.millis": " {value}ms",
+    },
+}
+
+
+def lang():
+    value = os.environ.get("TYPOLOG_LANG", "ja")
+    return value if value in MESSAGES else "ja"
+
+
+def t(key, **kwargs):
+    template = MESSAGES[lang()].get(key) or MESSAGES["ja"][key]
+    return template.format(**kwargs)
