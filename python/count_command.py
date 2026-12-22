@@ -1,12 +1,12 @@
 import sys
 from collections import Counter
 
+from command_line import CommandLine
 from i18n import t
 from logs import load_logs
 from render import emit
 
 CMDLINE_START_MODES = ("n", "v", "V", "\x16")
-BACKSPACE_KEYS = ("<BS>", "<C-H>")
 
 
 def is_aborted(record):
@@ -17,31 +17,51 @@ def is_success(record):
     return record.get("success", record.get("isSuccess", False))
 
 
-def collect_typed_commands(records, exec_keys, abort_keys):
-    typed_commands = []
-    keys = None
+def collect_command_lines(records, exec_keys, abort_keys):
+    lines = []
+    line = None
+    finished = None
     for record in records:
-        if record.get("type") != "key":
-            continue
-        key = record.get("key")
-        mode = record.get("mode", "")
+        match record.get("type"):
+            case "session_start":
+                line = None
+                finished = None
+            case "cmd":
+                if finished is not None and not is_aborted(record):
+                    finished.cmd = record.get("cmd")
+                    finished = None
+            case "key" if record.get("typed", True) and record.get("key"):
+                key = record["key"]
+                mode = record.get("mode", "")
 
-        if keys is not None and not mode.startswith("c"):
-            keys = None
+                if line is not None and not mode.startswith("c"):
+                    line = None
 
-        if keys is None:
-            if key == ":" and mode.startswith(CMDLINE_START_MODES):
-                keys = []
-            continue
+                if line is None:
+                    if key == ":" and mode.startswith(CMDLINE_START_MODES):
+                        line = CommandLine(exec_keys, abort_keys)
+                    continue
 
-        if key in exec_keys:
-            typed_commands.append(keys)
-            keys = None
-        elif key in abort_keys:
-            keys = None
-        else:
-            keys.append(key)
-    return typed_commands
+                action = line.feed(key)
+                if action == "exec":
+                    lines.append(line)
+                    finished = line
+                if action is not None:
+                    line = None
+    return lines
+
+
+def count_length(lines):
+    total = sum(len(line.cmd) for line in lines)
+    typed = sum(min(len(line.chars), len(line.cmd)) for line in lines)
+    return {
+        "avg": total / len(lines),
+        "typed_avg": typed / len(lines),
+        "auto_avg": (total - typed) / len(lines),
+        "literal": sum(line.counts["literal"] for line in lines),
+        "tab": sum(line.counts["tab"] for line in lines),
+        "register": sum(line.counts["register"] for line in lines),
+    }
 
 
 def analyze(records, exec_keys, abort_keys):
@@ -68,15 +88,17 @@ def analyze(records, exec_keys, abort_keys):
             "rate": success_count / len(executed),
         }
 
-    typed_commands = collect_typed_commands(records, exec_keys, abort_keys)
-    if typed_commands:
-        bs_counts = [
-            sum(1 for key in keys if key in BACKSPACE_KEYS) for keys in typed_commands
-        ]
+    lines = collect_command_lines(records, exec_keys, abort_keys)
+    if lines:
+        bs_counts = [line.counts["backspace"] for line in lines]
         result["backspace"] = {
             "avg": sum(bs_counts) / len(bs_counts),
             "rate": sum(1 for n in bs_counts if n > 0) / len(bs_counts),
         }
+
+    recorded_lines = [line for line in lines if line.cmd]
+    if recorded_lines:
+        result["length"] = count_length(recorded_lines)
 
     return result
 
@@ -98,6 +120,24 @@ def summary_lines(result):
         backspace = result["backspace"]
         lines.append(t("count_command.bs_rate", rate=f"{backspace['rate']:.1%}"))
         lines.append(t("count_command.bs_avg", avg=f"{backspace['avg']:.2f}"))
+    if "length" in result:
+        length = result["length"]
+        lines.append(
+            t(
+                "count_command.length",
+                avg=f"{length['avg']:.1f}",
+                typed=f"{length['typed_avg']:.1f}",
+                auto=f"{length['auto_avg']:.1f}",
+            )
+        )
+        lines.append(
+            t(
+                "count_command.assist",
+                literal=length["literal"],
+                tab=length["tab"],
+                register=length["register"],
+            )
+        )
     lines.append("")
     return lines
 
