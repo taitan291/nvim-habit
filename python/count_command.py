@@ -73,9 +73,11 @@ def analyze(records, exec_keys, abort_keys):
     executed = [record for record in cmd_records if not is_aborted(record)]
 
     counts = Counter(record["cmd"] for record in executed)
+    success_counts = Counter(record["cmd"] for record in executed if is_success(record))
     result = {
         "commands": [
-            {"cmd": cmd, "count": count} for cmd, count in counts.most_common()
+            {"cmd": cmd, "count": count, "success": success_counts[cmd]}
+            for cmd, count in counts.most_common()
         ],
         "abort": {"count": len(aborted), "rate": len(aborted) / len(cmd_records)},
     }
@@ -142,6 +144,12 @@ def summary_lines(result):
     return lines
 
 
+def format_success_rate(item):
+    if item["success"] == 0:
+        return "*"
+    return f"{item['success'] / item['count']:.1%}"
+
+
 def table_of(result):
     total = sum(item["count"] for item in result["commands"])
     return {
@@ -150,6 +158,7 @@ def table_of(result):
             {"name": t("col_command")},
             {"name": t("col_count"), "align": "right"},
             {"name": t("col_share"), "align": "right"},
+            {"name": t("col_success"), "align": "right"},
         ],
         "rows": [
             [
@@ -157,6 +166,7 @@ def table_of(result):
                 f":{item['cmd']}",
                 str(item["count"]),
                 f"{item['count'] / total:.1%}",
+                format_success_rate(item),
             ]
             for rank, item in enumerate(result["commands"], start=1)
         ],
