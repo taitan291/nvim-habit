@@ -3,7 +3,7 @@ from collections import Counter
 
 from command_line import CommandLine
 from i18n import t
-from logs import load_logs
+from logs import load_logs, pressed_key
 from render import emit
 
 CMDLINE_START_MODES = ("n", "v", "V", "\x16")
@@ -30,15 +30,15 @@ def collect_command_lines(records, exec_keys, abort_keys):
                 if finished is not None and not is_aborted(record):
                     finished.cmd = record.get("cmd")
                     finished = None
-            case "key" if record.get("typed", True) and record.get("key"):
-                key = record["key"]
+            case "key" if pressed_key(record):
+                key = pressed_key(record)
                 mode = record.get("mode", "")
 
                 if line is not None and not mode.startswith("c"):
                     line = None
 
                 if line is None:
-                    if key == ":" and mode.startswith(CMDLINE_START_MODES):
+                    if record["key"] == ":" and mode.startswith(CMDLINE_START_MODES):
                         line = CommandLine(exec_keys, abort_keys)
                     continue
 

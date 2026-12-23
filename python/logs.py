@@ -13,3 +13,10 @@ def load_logs(path):
             except orjson.JSONDecodeError:
                 continue
     return records
+
+
+def pressed_key(record):
+    typed = record.get("typed", True)
+    if isinstance(typed, str):
+        return typed
+    return record.get("key") if typed else None

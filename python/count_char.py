@@ -2,15 +2,15 @@ import sys
 from collections import Counter
 
 from i18n import t
-from logs import load_logs
+from logs import load_logs, pressed_key
 from render import emit
 
 
 def count_keys(records):
     return Counter(
-        record["key"]
+        pressed_key(record)
         for record in records
-        if record.get("type") == "key" and record.get("key")
+        if record.get("type") == "key" and pressed_key(record)
     )
 
 
