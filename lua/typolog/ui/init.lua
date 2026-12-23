@@ -1,8 +1,7 @@
 local M = {}
 
+local focus = require("typolog.ui.focus")
 local t = require("typolog.i18n").t
-
-local MENU_HEADER = 2
 
 local components = setmetatable({}, {
 	__index = function(cache, name)
@@ -27,6 +26,9 @@ end
 local function clear_from(state, index)
 	for i = #state.rendered, index, -1 do
 		local entry = state.rendered[i]
+		if entry == state.focused then
+			focus.leave(state)
+		end
 		if entry.cleanup then
 			entry.cleanup()
 		end
@@ -58,13 +60,13 @@ local function render_blocks(state, blocks, keep_same)
 	for i = start, #blocks do
 		local block = blocks[i]
 		local component = components[block.type]
-		local rows, cleanup = 0, nil
+		local rows, cleanup, entry_focus = 0, nil, nil
 		if component then
-			rows, cleanup = component.render(state.win, state.buf, block, row)
+			rows, cleanup, entry_focus = component.render(state.win, state.buf, block, row)
 		else
 			vim.notify(t("unknown_block", tostring(block.type)), vim.log.levels.WARN)
 		end
-		state.rendered[i] = { block = block, row = row, rows = rows, cleanup = cleanup }
+		state.rendered[i] = { block = block, row = row, rows = rows, cleanup = cleanup, focus = entry_focus }
 		row = row + rows
 	end
 	if row > 0 then
@@ -73,10 +75,10 @@ local function render_blocks(state, blocks, keep_same)
 	vim.bo[state.buf].modifiable = false
 end
 
-local function show(state, title, blocks, cursor_line)
+local function show(state, title, blocks)
 	set_title(state, title)
 	render_blocks(state, blocks, false)
-	pcall(vim.api.nvim_win_set_cursor, state.win, { cursor_line or 1, 0 })
+	pcall(vim.api.nvim_win_set_cursor, state.win, { 1, 0 })
 end
 
 local function text_blocks(lines)
@@ -86,21 +88,12 @@ end
 local function analysis_footer(state)
 	local adjust = state.analysis and state.analysis.adjust
 	if not adjust then
-		return t("analysis_footer")
+		if state.focused then
+			return t("focus_footer")
+		end
+		return t(focus.available(state) and "table_footer" or "analysis_footer")
 	end
 	return t("adjust_footer", adjust.label, tostring(state.params[adjust.param]), adjust.unit)
-end
-
-local function show_menu(state)
-	state.request_id = state.request_id + 1
-	state.in_menu = true
-	state.analysis = nil
-	set_footer(state, t("menu_footer"))
-	local lines = { t("menu_prompt"), "" }
-	for i, analysis in ipairs(state.analyses) do
-		table.insert(lines, string.format("  [%d] %s", i, analysis.name))
-	end
-	show(state, "Typolog", text_blocks(lines), MENU_HEADER + 1)
 end
 
 local function discard(output)
@@ -128,12 +121,44 @@ local function start(state, analysis, params, on_output)
 end
 
 local function run(state, analysis)
+	state.in_menu = false
 	state.params = {}
 	show(state, analysis.name, text_blocks({ "", t("analyzing") }))
 	set_footer(state, t("analyzing") .. " ")
 	start(state, analysis, nil, function(output)
 		show(state, output.title, output.blocks or {})
 	end)
+end
+
+local function show_menu(state)
+	state.request_id = state.request_id + 1
+	state.in_menu = true
+	state.analysis = nil
+	set_footer(state, t("menu_footer"))
+	local names = vim.tbl_map(function(analysis)
+		return analysis.name
+	end, state.analyses)
+	show(state, "Typolog", {
+		{ type = "text", lines = { t("menu_prompt"), "" } },
+		{
+			type = "menu",
+			items = names,
+			selected = state.menu_index,
+			on_select = function(index)
+				state.menu_index = index
+				run(state, state.analyses[index])
+			end,
+		},
+	})
+	focus.enter_first(state)
+end
+
+local function cycle_focus(state, direction)
+	if state.in_menu then
+		return
+	end
+	focus.cycle(state, direction)
+	set_footer(state, analysis_footer(state))
 end
 
 local function redraw(state, params)
@@ -205,24 +230,14 @@ local function set_keymaps(state)
 		vim.keymap.set("n", key, fn, { buffer = state.buf, nowait = true })
 	end
 
-	for i, analysis in ipairs(state.analyses) do
-		map(tostring(i), function()
-			run(state, analysis)
-		end)
-	end
-
-	map("<CR>", function()
-		if not state.in_menu then
-			return
-		end
-		local index = vim.api.nvim_win_get_cursor(state.win)[1] - MENU_HEADER
-		if state.analyses[index] then
-			run(state, state.analyses[index])
-		end
-	end)
-
 	map("<BS>", function()
 		show_menu(state)
+	end)
+	map("<Tab>", function()
+		cycle_focus(state, 1)
+	end)
+	map("<S-Tab>", function()
+		cycle_focus(state, -1)
 	end)
 	map("+", function()
 		step(state, 1)
@@ -272,6 +287,8 @@ function M.open(analyses)
 		analysis = nil,
 		params = {},
 		rendered = {},
+		menu_index = 1,
+		focused = nil,
 	}
 
 	vim.api.nvim_create_autocmd("WinClosed", {
@@ -280,6 +297,13 @@ function M.open(analyses)
 		callback = function()
 			state.request_id = state.request_id + 1
 			clear_from(state, 1)
+		end,
+	})
+
+	vim.api.nvim_create_autocmd("CursorMoved", {
+		buffer = buf,
+		callback = function()
+			focus.keep_cursor(state)
 		end,
 	})
 

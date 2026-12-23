@@ -2,8 +2,10 @@ local M = {}
 
 local messages = {
 	ja = {
-		menu_footer = " 数字/<CR>: 実行  <BS>: メニュー  q: 閉じる ",
+		menu_footer = " j/k: 選ぶ  <CR>: 実行  q: 閉じる ",
 		analysis_footer = " <BS>: メニュー  q: 閉じる ",
+		table_footer = " <Tab>: 表に入る  <BS>: メニュー  q: 閉じる ",
+		focus_footer = " j/k gg/G: 移動  <Tab>: 表から出る  <BS>: メニュー  q: 閉じる ",
 		adjust_footer = " %s: %s%s  +/-: 変更  =: 入力  <BS>: メニュー  q: 閉じる ",
 		menu_prompt = " 見たい分析を選んでください",
 		analyzing = " 分析中...",
@@ -27,8 +29,10 @@ local messages = {
 		image_unreadable = "画像を読めません",
 	},
 	en = {
-		menu_footer = " number/<CR>: run  <BS>: menu  q: close ",
+		menu_footer = " j/k: select  <CR>: run  q: close ",
 		analysis_footer = " <BS>: menu  q: close ",
+		table_footer = " <Tab>: enter table  <BS>: menu  q: close ",
+		focus_footer = " j/k gg/G: move  <Tab>: leave table  <BS>: menu  q: close ",
 		adjust_footer = " %s: %s%s  +/-: change  =: input  <BS>: menu  q: close ",
 		menu_prompt = " Choose an analysis",
 		analyzing = " Analyzing...",

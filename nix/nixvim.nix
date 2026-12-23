@@ -26,6 +26,7 @@ lib.nixvim.plugins.mkNeovimPlugin {
     lang = lib.nixvim.defaultNullOpts.mkEnum ["ja" "en"] "ja" "表示言語";
     graph = lib.nixvim.defaultNullOpts.mkEnum ["auto" "text"] "auto" "グラフの表示方法";
     log.flush_every = lib.nixvim.defaultNullOpts.mkUnsignedInt 50 "何件ためたら書き込むか";
+    table.max_rows = lib.nixvim.defaultNullOpts.mkUnsignedInt 10 "表に一度に表示する最大行数（0で制限なし）";
     during_time = {
       bin_seconds = lib.nixvim.defaultNullOpts.mkUnsignedInt 60 "棒1本の幅（秒）";
       bin_steps = lib.nixvim.defaultNullOpts.mkListOf lib.types.ints.positive [5 10 20 30 60] "+/- の候補";

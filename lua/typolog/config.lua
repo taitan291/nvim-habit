@@ -5,6 +5,9 @@ local default_options = {
 	log = {
 		flush_every = 50,
 	},
+	table = {
+		max_rows = 10,
+	},
 	during_time = {
 		bin_seconds = 60,
 		bin_steps = { 5, 10, 20, 30, 60 },
