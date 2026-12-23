@@ -79,6 +79,10 @@ function M.count_command(on_done)
 	}, on_done)
 end
 
+function M.count_typo(on_done)
+	run_python("count_typo.py", {}, on_done)
+end
+
 function M.count_during_time(on_done, params)
 	local options = config.options.during_time
 	local bin_seconds = params and params.bin_seconds or options.bin_seconds
@@ -94,6 +98,7 @@ function M.analyses()
 	return {
 		{ name = t("analysis_count_char"), run = M.count_char },
 		{ name = t("analysis_count_command"), run = M.count_command },
+		{ name = t("analysis_count_typo"), run = M.count_typo },
 		{
 			name = t("analysis_count_during_time"),
 			run = M.count_during_time,

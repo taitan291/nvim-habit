@@ -1,5 +1,20 @@
 local logger = require("typolog.log")
 local session_id
+local running_cmd
+
+local function finish_cmd()
+	if not running_cmd then
+		return
+	end
+	logger.add({
+		type = "cmd",
+		t = logger.now_ms(),
+		cmd = running_cmd,
+		aborted = false,
+		success = vim.v.errmsg == "",
+	})
+	running_cmd = nil
+end
 
 vim.api.nvim_create_autocmd("VimEnter", {
 	callback = function()
@@ -10,6 +25,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 
 vim.api.nvim_create_autocmd("VimLeavePre", {
 	callback = function()
+		finish_cmd()
 		logger.add({ type = "session_end", t = logger.now_ms(), session = session_id })
 		logger.flush()
 	end,
@@ -18,6 +34,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
 vim.api.nvim_create_autocmd("CmdlineLeave", {
 	pattern = ":",
 	callback = function()
+		finish_cmd()
 		local cmd = vim.fn.getcmdline()
 
 		if vim.v.event.abort then
@@ -26,9 +43,7 @@ vim.api.nvim_create_autocmd("CmdlineLeave", {
 		end
 
 		vim.v.errmsg = ""
-		vim.schedule(function()
-			local success = vim.v.errmsg == ""
-			logger.add({ type = "cmd", t = logger.now_ms(), cmd = cmd, aborted = false, success = success })
-		end)
+		running_cmd = cmd
+		vim.schedule(finish_cmd)
 	end,
 })
