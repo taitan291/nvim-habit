@@ -23,7 +23,7 @@ lib.nixvim.plugins.mkNeovimPlugin {
     extraPackages = [pkgs.imagemagick];
   };
   settingsOptions = {
-    lang = lib.nixvim.defaultNullOpts.mkEnum ["ja" "en"] "ja" "表示言語";
+    lang = lib.nixvim.defaultNullOpts.mkEnum ["ja" "en"] "en" "表示言語";
     graph = lib.nixvim.defaultNullOpts.mkEnum ["auto" "text"] "auto" "グラフの表示方法";
     log.flush_every = lib.nixvim.defaultNullOpts.mkUnsignedInt 50 "何件ためたら書き込むか";
     table.max_rows = lib.nixvim.defaultNullOpts.mkUnsignedInt 10 "表に一度に表示する最大行数（0で制限なし）";

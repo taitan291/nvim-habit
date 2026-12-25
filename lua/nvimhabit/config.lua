@@ -1,6 +1,6 @@
 local M = {}
 local default_options = {
-	lang = "ja", -- "ja" | "en"
+	lang = "en", -- "ja" | "en"
 	graph = "auto",
 	log = {
 		flush_every = 50,
