@@ -23,7 +23,7 @@ A Neovim plugin that logs your keystrokes and commands to reveal your habits and
 > [!NOTE]
 > With Nix, Python and its dependencies are bundled, so you don't need to install them.
 > This repository does not officially support plugin managers such as lazy.nvim.
-> If you want to use one, install the Python dependencies listed in [requirements.txt](./requirements.txt) yourself.
+> If you want to use one, install the Python dependencies listed in [requirements.txt](./Python/requirements.txt) yourself.
 
 ## Installation
 
