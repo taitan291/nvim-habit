@@ -1,9 +1,10 @@
 # nvim-habit
 
-A Neovim plugin that logs your keystrokes and commands to reveal your habits and typos.
-
 > [!IMPORTANT]
 > This plugin is under active development. Breaking changes may occur.
+
+A Neovim plugin that logs your keystrokes and commands to reveal your habits and typos.
+
 
 ## Features
 
@@ -13,13 +14,14 @@ A Neovim plugin that logs your keystrokes and commands to reveal your habits and
 - **Session stats**: see how long you keep Neovim open
 
 ## Requirements
-
-- Neovim (Vim is not supported)
+- Neovim 0.10 or later (Vim is not supported)
+- Linux or macOS (only tested on Linux)
 - Nix (recommended)
 - nixvim (optional, a module is provided)
 - image.nvim (optional, for image graphs)
 
 > [!NOTE]
+> With Nix, Python and its dependencies are bundled, so you don't need to install them.
 > This repository does not officially support plugin managers such as lazy.nvim.
 > If you want to use one, install the Python dependencies listed in [requirements.txt](./requirements.txt) yourself.
 
@@ -87,7 +89,7 @@ The examples use `inputs`, so pass it to your modules with `specialArgs` (NixOS)
       settings = {
         lang = "en";
         graph = "auto";
-      }
+      };
     };
   };
 }
@@ -144,6 +146,35 @@ The following data is saved to `~/.local/share/nvim/nvimhabit/logs.jsonl`:
 
 All data stays on your computer. This plugin never sends it anywhere.
 To delete your data, close Neovim and remove the file.
+
+## Use of Generative AI
+
+Generative AI (Claude) was used in the following stages:
+
+| Stage | AI Contribution | My Contribution |
+| --- | --- | --- |
+| Planning | Refining the plan | Brainstorming, requirements definition, technology selection, etc. |
+| Lua Implementation | Code review, UI implementation | Calling Neovim APIs, implementing Python integration |
+| Python Implementation | Code review | Implementing core logic |
+| Nix Support | Code review | Environment setup, packaging, implementing nixvim support |
+| README Creation | English proofreading | Writing the original draft |
+
+## Development
+
+Started in December 2026.
+
+### Setup
+
+Run `nix develop` to enter the development shell, or `direnv allow` if you use direnv.
+
+### Tech Stack
+
+| Language | Used for | Libraries / Tools |
+| --- | --- | --- |
+| Python | Log analysis and graphs | orjson, matplotlib |
+| Lua | Recording keys and showing the UI | Neovim API, image.nvim (optional) |
+| Nix | Packaging and the development environment | flake-parts, treefmt, git-hooks.nix |
+
 
 ## License
 
