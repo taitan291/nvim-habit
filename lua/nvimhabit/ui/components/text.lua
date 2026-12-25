@@ -1,4 +1,4 @@
-local highlight = require("typolog.ui.highlight")
+local highlight = require("nvimhabit.ui.highlight")
 
 local M = {}
 

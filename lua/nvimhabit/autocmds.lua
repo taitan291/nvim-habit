@@ -1,4 +1,4 @@
-local logger = require("typolog.log")
+local logger = require("nvimhabit.log")
 local session_id
 local running_cmd
 

@@ -1,5 +1,5 @@
-local highlight = require("typolog.ui.highlight")
-local navigation = require("typolog.ui.navigation")
+local highlight = require("nvimhabit.ui.highlight")
+local navigation = require("nvimhabit.ui.navigation")
 
 local M = {}
 

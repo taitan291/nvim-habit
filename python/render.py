@@ -26,11 +26,11 @@ LIGHT_COLORS = {
 
 
 def window_width():
-    return int(os.environ.get("TYPOLOG_WIDTH", DEFAULT_WIDTH))
+    return int(os.environ.get("NVIMHABIT_WIDTH", DEFAULT_WIDTH))
 
 
 def theme_colors():
-    colors = orjson.loads(os.environ.get("TYPOLOG_COLORS", "{}"))
+    colors = orjson.loads(os.environ.get("NVIMHABIT_COLORS", "{}"))
     defaults = DARK_COLORS if colors.get("dark", True) else LIGHT_COLORS
     return defaults | colors
 

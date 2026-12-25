@@ -1,12 +1,12 @@
 local M = {}
 
-local focus = require("typolog.ui.focus")
-local highlight = require("typolog.ui.highlight")
-local t = require("typolog.i18n").t
+local focus = require("nvimhabit.ui.focus")
+local highlight = require("nvimhabit.ui.highlight")
+local t = require("nvimhabit.i18n").t
 
 local components = setmetatable({}, {
 	__index = function(cache, name)
-		local ok, component = pcall(require, "typolog.ui.components." .. name)
+		local ok, component = pcall(require, "nvimhabit.ui.components." .. name)
 		cache[name] = ok and component or false
 		return cache[name]
 	end,
@@ -22,7 +22,7 @@ local function set_title(state, title)
 	if vim.api.nvim_win_is_valid(state.win) then
 		vim.api.nvim_win_set_config(
 			state.win,
-			{ title = { { " " .. title .. " ", "TypologTitle" } }, title_pos = "center" }
+			{ title = { { " " .. title .. " ", "NvimhabitTitle" } }, title_pos = "center" }
 		)
 	end
 end
@@ -179,7 +179,7 @@ local function show_menu(state)
 	local items = vim.tbl_map(function(analysis)
 		return { name = analysis.name, description = analysis.description }
 	end, state.analyses)
-	show(state, "Typolog", {
+	show(state, "Nvimhabit", {
 		{ type = "text", lines = { "", t("menu_prompt"), "" } },
 		{
 			type = "menu",
@@ -325,7 +325,7 @@ function M.open(analyses)
 		col = math.floor((vim.o.columns - width) / 2),
 		style = "minimal",
 		border = "rounded",
-		title = " Typolog ",
+		title = " Nvimhabit ",
 		title_pos = "center",
 	})
 

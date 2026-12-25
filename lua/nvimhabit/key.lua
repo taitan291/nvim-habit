@@ -1,5 +1,5 @@
-local logger = require("typolog.log")
-local ns = vim.api.nvim_create_namespace("typolog_key")
+local logger = require("nvimhabit.log")
+local ns = vim.api.nvim_create_namespace("nvimhabit_key")
 
 local function to_name(raw)
 	return vim.fn.strtrans(vim.fn.keytrans(raw))

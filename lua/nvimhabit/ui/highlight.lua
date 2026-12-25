@@ -1,19 +1,19 @@
 local M = {}
 
-local ns = vim.api.nvim_create_namespace("typolog")
+local ns = vim.api.nvim_create_namespace("nvimhabit")
 
 local links = {
-	TypologTitle = "Title",
-	TypologLabel = "Comment",
-	TypologFailed = "DiagnosticError",
-	TypologBar = "Function",
+	NvimhabitTitle = "Title",
+	NvimhabitLabel = "Comment",
+	NvimhabitFailed = "DiagnosticError",
+	NvimhabitBar = "Function",
 }
 
 local groups = {
-	title = "TypologTitle",
-	label = "TypologLabel",
-	failed = "TypologFailed",
-	bar = "TypologBar",
+	title = "NvimhabitTitle",
+	label = "NvimhabitLabel",
+	failed = "NvimhabitFailed",
+	bar = "NvimhabitBar",
 }
 
 function M.setup()
@@ -36,13 +36,13 @@ function M.key_hints(text)
 	local chunks = {}
 	for i, hint in ipairs(vim.split(vim.trim(text), "  ", { plain = true })) do
 		local key, label = hint:match("^(.-)(: .*)$")
-		table.insert(chunks, { i == 1 and " " or "  ", "TypologLabel" })
+		table.insert(chunks, { i == 1 and " " or "  ", "NvimhabitLabel" })
 		if key then
-			table.insert(chunks, { key, "TypologTitle" })
+			table.insert(chunks, { key, "NvimhabitTitle" })
 		end
-		table.insert(chunks, { label or hint, "TypologLabel" })
+		table.insert(chunks, { label or hint, "NvimhabitLabel" })
 	end
-	table.insert(chunks, { " ", "TypologLabel" })
+	table.insert(chunks, { " ", "NvimhabitLabel" })
 	return chunks
 end
 
@@ -55,8 +55,8 @@ function M.colors()
 	return {
 		bg = color("NormalFloat", "bg") or color("Normal", "bg"),
 		fg = color("NormalFloat", "fg") or color("Normal", "fg"),
-		label = color("TypologLabel", "fg"),
-		bar = color("TypologBar", "fg"),
+		label = color("NvimhabitLabel", "fg"),
+		bar = color("NvimhabitBar", "fg"),
 		dark = vim.o.background == "dark",
 	}
 end

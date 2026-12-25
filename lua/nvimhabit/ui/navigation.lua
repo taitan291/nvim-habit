@@ -1,4 +1,4 @@
-local search = require("typolog.ui.search")
+local search = require("nvimhabit.ui.search")
 
 local M = {}
 

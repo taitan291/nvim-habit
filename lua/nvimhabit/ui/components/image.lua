@@ -1,5 +1,5 @@
-local text = require("typolog.ui.components.text")
-local t = require("typolog.i18n").t
+local text = require("nvimhabit.ui.components.text")
+local t = require("nvimhabit.i18n").t
 
 local M = {}
 

@@ -1,5 +1,5 @@
 {
-  description = "typolog.nvim";
+  description = "nvim-habit";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -59,7 +59,7 @@
         packages.default = pkgs.callPackage ./nix/packages.nix {};
       };
       flake = {
-        overlays.default = final: _prev: {typolog-nvim = final.callPackage ./nix/packages.nix {};};
+        overlays.default = final: _prev: {nvim-habit = final.callPackage ./nix/packages.nix {};};
         nixvimModules.default = ./nix/nixvim.nix;
       };
     };

@@ -1,4 +1,4 @@
-local t = require("typolog.i18n").t
+local t = require("nvimhabit.i18n").t
 
 local M = {}
 

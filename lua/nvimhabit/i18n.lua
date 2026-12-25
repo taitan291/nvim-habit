@@ -10,16 +10,16 @@ local messages = {
 		menu_prompt = " 見たい分析を選んでください",
 		analyzing = " 分析中...",
 		redrawing = " 描き直し中... ",
-		unknown_block = "typolog: 知らない表示の種類です: %s",
-		search_not_found = "typolog: 見つかりません: %s",
-		step_limit = "typolog: %sはこれ以上変えられません（=で入力できます）",
-		invalid_integer = "typolog: 1以上の整数を入力してください",
+		unknown_block = "nvimhabit: 知らない表示の種類です: %s",
+		search_not_found = "nvimhabit: 見つかりません: %s",
+		step_limit = "nvimhabit: %sはこれ以上変えられません（=で入力できます）",
+		invalid_integer = "nvimhabit: 1以上の整数を入力してください",
 		unknown_error = " 原因不明のエラーです",
 		error_title = "エラー",
 		notice_title = "お知らせ",
 		script_not_found = "%s が見つかりません",
 		json_parse_failed = "JSONを読めません: %s",
-		log_write_failed = "typolog: ログを書き込めません: %s",
+		log_write_failed = "nvimhabit: ログを書き込めません: %s",
 		analysis_count_char = "よく押すキー",
 		analysis_count_command = "コマンドの統計",
 		analysis_count_typo = "打ち間違いの直し方",
@@ -43,16 +43,16 @@ local messages = {
 		menu_prompt = " Choose an analysis",
 		analyzing = " Analyzing...",
 		redrawing = " Redrawing... ",
-		unknown_block = "typolog: unknown block type: %s",
-		search_not_found = "typolog: not found: %s",
-		step_limit = "typolog: no further step for %s (use = to enter a value)",
-		invalid_integer = "typolog: enter an integer of 1 or more",
+		unknown_block = "nvimhabit: unknown block type: %s",
+		search_not_found = "nvimhabit: not found: %s",
+		step_limit = "nvimhabit: no further step for %s (use = to enter a value)",
+		invalid_integer = "nvimhabit: enter an integer of 1 or more",
 		unknown_error = " Unknown error",
 		error_title = "Error",
 		notice_title = "Notice",
 		script_not_found = "%s not found",
 		json_parse_failed = "Failed to parse JSON: %s",
-		log_write_failed = "typolog: failed to write log: %s",
+		log_write_failed = "nvimhabit: failed to write log: %s",
 		analysis_count_char = "Most Used Keys",
 		analysis_count_command = "Command Stats",
 		analysis_count_typo = "Typo Fixes",
@@ -71,7 +71,7 @@ local messages = {
 
 -- 未対応の言語は ja にフォールバックする
 function M.lang()
-	local lang = require("typolog.config").options.lang
+	local lang = require("nvimhabit.config").options.lang
 	return messages[lang] and lang or "ja"
 end
 

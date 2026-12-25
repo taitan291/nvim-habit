@@ -117,7 +117,7 @@ MESSAGES = {
 
 
 def lang():
-    value = os.environ.get("TYPOLOG_LANG", "ja")
+    value = os.environ.get("NVIMHABIT_LANG", "ja")
     return value if value in MESSAGES else "ja"
 
 

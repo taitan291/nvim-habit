@@ -4,16 +4,16 @@
   ...
 }:
 lib.nixvim.plugins.mkNeovimPlugin {
-  name = "typolog";
+  name = "nvimhabit";
   maintainers = ["taitan291"];
-  url = "https://github.com/taitan291/typolog-nvim";
+  url = "https://github.com/taitan291/nvim-habit";
   description = ''
     開発中のNeovimのplugin
   '';
   package = lib.mkOption {
     type = lib.types.package;
-    default = pkgs.typolog-nvim or (pkgs.callPackage ./packages.nix {});
-    defaultText = lib.literalExpression "pkgs.typolog-nvim";
+    default = pkgs.nvim-habit or (pkgs.callPackage ./packages.nix {});
+    defaultText = lib.literalExpression "pkgs.nvim-habit";
   };
   extraOptions = {
     image.enable = lib.mkEnableOption "image.nvim を有効にする";

@@ -1,13 +1,13 @@
 local M = {}
 
-local config = require("typolog.config")
-local logger = require("typolog.log")
-local ui = require("typolog.ui")
-local i18n = require("typolog.i18n")
+local config = require("nvimhabit.config")
+local logger = require("nvimhabit.log")
+local ui = require("nvimhabit.ui")
+local i18n = require("nvimhabit.i18n")
 local t = i18n.t
 
-local log_path = vim.fn.stdpath("data") .. "/typolog/logs.jsonl"
-local image_dir = vim.fn.stdpath("cache") .. "/typolog"
+local log_path = vim.fn.stdpath("data") .. "/nvimhabit/logs.jsonl"
+local image_dir = vim.fn.stdpath("cache") .. "/nvimhabit"
 
 local function graph_format()
 	if config.options.graph == "text" then
@@ -44,10 +44,10 @@ local function run_python(script_name, args, on_done, view)
 	local argv = { vim.g.python3_host_prog or "python3", script_path, log_path, graph_format(), image_path }
 	vim.list_extend(argv, args)
 
-	local env = { TYPOLOG_LANG = i18n.lang() }
+	local env = { NVIMHABIT_LANG = i18n.lang() }
 	if view then
-		env.TYPOLOG_WIDTH = tostring(view.width)
-		env.TYPOLOG_COLORS = vim.json.encode(view.colors)
+		env.NVIMHABIT_WIDTH = tostring(view.width)
+		env.NVIMHABIT_COLORS = vim.json.encode(view.colors)
 	end
 
 	vim.system(argv, { text = true, env = env }, function(result)
@@ -131,7 +131,7 @@ function M.analyses()
 	}
 end
 
-vim.api.nvim_create_user_command("Typolog", function()
+vim.api.nvim_create_user_command("Habit", function()
 	ui.open(M.analyses())
 end, {})
 

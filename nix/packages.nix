@@ -10,7 +10,7 @@
   ]);
 in
   vimUtils.buildVimPlugin {
-    pname = "typolog-nvim";
+    pname = "nvim-habit";
     version = "0.1.0";
     src = lib.fileset.toSource {
       root = ./../.;
@@ -21,11 +21,11 @@ in
       ];
     };
     nvimSkipModules = [
-      "typolog"
-      "typolog.command"
+      "nvimhabit"
+      "nvimhabit.command"
     ];
     postPatch = ''
-      substituteInPlace lua/typolog/command.lua \
+      substituteInPlace lua/nvimhabit/command.lua \
         --replace-fail 'vim.g.python3_host_prog or "python3"' '"${pyEnv}/bin/python3"'
     '';
   }
