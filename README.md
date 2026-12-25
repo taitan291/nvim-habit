@@ -144,3 +144,7 @@ The following data is saved to `~/.local/share/nvim/nvimhabit/logs.jsonl`:
 
 All data stays on your computer. This plugin never sends it anywhere.
 To delete your data, close Neovim and remove the file.
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
