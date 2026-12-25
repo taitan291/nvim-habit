@@ -30,7 +30,7 @@ local function error_output(message)
 	return { title = t("error_title"), blocks = { { type = "text", lines = lines } } }
 end
 
-local function run_python(script_name, args, on_done)
+local function run_python(script_name, args, on_done, view)
 	logger.flush()
 
 	local script_path = vim.api.nvim_get_runtime_file("python/" .. script_name, false)[1]
@@ -44,7 +44,13 @@ local function run_python(script_name, args, on_done)
 	local argv = { vim.g.python3_host_prog or "python3", script_path, log_path, graph_format(), image_path }
 	vim.list_extend(argv, args)
 
-	vim.system(argv, { text = true, env = { TYPOLOG_LANG = i18n.lang() } }, function(result)
+	local env = { TYPOLOG_LANG = i18n.lang() }
+	if view then
+		env.TYPOLOG_WIDTH = tostring(view.width)
+		env.TYPOLOG_COLORS = vim.json.encode(view.colors)
+	end
+
+	vim.system(argv, { text = true, env = env }, function(result)
 		vim.schedule(function()
 			if result.code ~= 0 then
 				on_done(error_output(result.stderr))
@@ -67,40 +73,53 @@ local function run_python(script_name, args, on_done)
 	end)
 end
 
-function M.count_char(on_done)
-	run_python("count_char.py", {}, on_done)
+function M.count_char(on_done, _, view)
+	run_python("count_char.py", {}, on_done, view)
 end
 
-function M.count_command(on_done)
+function M.count_command(on_done, _, view)
 	local options = config.options
 	run_python("count_command.py", {
 		table.concat(options.commands.exec_keys, ","),
 		table.concat(options.commands.abort_keys, ","),
-	}, on_done)
+	}, on_done, view)
 end
 
-function M.count_typo(on_done)
-	run_python("count_typo.py", {}, on_done)
+function M.count_typo(on_done, _, view)
+	run_python("count_typo.py", {}, on_done, view)
 end
 
-function M.count_during_time(on_done, params)
+function M.count_during_time(on_done, params, view)
 	local options = config.options.during_time
 	local bin_seconds = params and params.bin_seconds or options.bin_seconds
 	run_python("count_during_time.py", {
 		tostring(bin_seconds),
 		table.concat(options.bin_steps, ","),
 		tostring(options.max_bins),
-	}, on_done)
+	}, on_done, view)
 end
 
 -- setup() が後から呼ばれても設定が反映されるように、開くたびに組み立てる
 function M.analyses()
 	return {
-		{ name = t("analysis_count_char"), run = M.count_char },
-		{ name = t("analysis_count_command"), run = M.count_command },
-		{ name = t("analysis_count_typo"), run = M.count_typo },
+		{
+			name = t("analysis_count_char"),
+			description = t("about_count_char"),
+			run = M.count_char,
+		},
+		{
+			name = t("analysis_count_command"),
+			description = t("about_count_command"),
+			run = M.count_command,
+		},
+		{
+			name = t("analysis_count_typo"),
+			description = t("about_count_typo"),
+			run = M.count_typo,
+		},
 		{
 			name = t("analysis_count_during_time"),
+			description = t("about_count_during_time"),
 			run = M.count_during_time,
 			adjust = {
 				param = "bin_seconds",

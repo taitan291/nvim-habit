@@ -28,9 +28,9 @@ lib.nixvim.plugins.mkNeovimPlugin {
     log.flush_every = lib.nixvim.defaultNullOpts.mkUnsignedInt 50 "何件ためたら書き込むか";
     table.max_rows = lib.nixvim.defaultNullOpts.mkUnsignedInt 10 "表に一度に表示する最大行数（0で制限なし）";
     during_time = {
-      bin_seconds = lib.nixvim.defaultNullOpts.mkUnsignedInt 60 "棒1本の幅（秒）";
-      bin_steps = lib.nixvim.defaultNullOpts.mkListOf lib.types.ints.positive [5 10 20 30 60] "+/- の候補";
-      max_bins = lib.nixvim.defaultNullOpts.mkUnsignedInt 8 "自動で選ぶときの棒の上限";
+      bin_seconds = lib.nixvim.defaultNullOpts.mkUnsignedInt 0 "棒1本の幅（秒、0で自動）";
+      bin_steps = lib.nixvim.defaultNullOpts.mkListOf lib.types.ints.positive [5 10 20 30 60 120 300 600] "+/- の候補";
+      max_bins = lib.nixvim.defaultNullOpts.mkUnsignedInt 8 "棒の最大本数（入りきらない分は最後の棒にまとめる）";
     };
     commands = {
       exec_keys = lib.nixvim.defaultNullOpts.mkListOf lib.types.ints.positive ["<CR>" "<C-M>" "<C-J>" "<NL>"] "コマンドの起動キー";

@@ -75,19 +75,19 @@ def analyze(records):
     }
 
 
-def summary_lines(result):
+def stats_of(result):
     return [
-        t("count_typo.failed", count=result["failed"]),
-        t("count_typo.summary", total=result["total"], kinds=len(result["fixes"])),
-        "",
+        (t("count_typo.failed"), t("times", count=result["failed"])),
+        (t("count_typo.fixed"), t("times", count=result["total"])),
+        (t("count_typo.kinds"), str(len(result["fixes"]))),
     ]
 
 
 def table_of(result):
     return {
         "columns": [
-            {"name": t("col_rank"), "align": "right"},
-            {"name": t("col_typo")},
+            {"name": t("col_rank"), "align": "right", "style": "label"},
+            {"name": t("col_typo"), "style": "failed"},
             {"name": t("col_fixed")},
             {"name": t("col_count"), "align": "right"},
         ],
@@ -101,7 +101,7 @@ def table_of(result):
 def main():
     log_path = sys.argv[1]
     result = analyze(load_logs(log_path))
-    emit(t("count_typo.title"), result, summary_lines, table_of=table_of)
+    emit(t("count_typo.title"), result, stats_of, table_of=table_of)
 
 
 if __name__ == "__main__":

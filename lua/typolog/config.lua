@@ -9,8 +9,8 @@ local default_options = {
 		max_rows = 10,
 	},
 	during_time = {
-		bin_seconds = 60,
-		bin_steps = { 5, 10, 20, 30, 60 },
+		bin_seconds = 0,
+		bin_steps = { 5, 10, 20, 30, 60, 120, 300, 600 },
 		max_bins = 8,
 	},
 	commands = {

@@ -105,43 +105,38 @@ def analyze(records, exec_keys, abort_keys):
     return result
 
 
-def summary_lines(result):
-    lines = []
+def stats_of(result):
+    stats = []
     if "success" in result:
-        success = result["success"]
-        lines.append(
-            t(
-                "count_command.success_rate",
-                rate=f"{success['rate']:.1%}",
-                total=success["total"],
-            )
-        )
-    abort = result["abort"]
-    lines.append(t("count_command.cancel_rate", rate=f"{abort['rate']:.1%}"))
+        rate = result["success"]["rate"]
+        stats.append((t("count_command.success_rate"), f"{rate:.1%}"))
+    stats.append((t("count_command.cancel_rate"), f"{result['abort']['rate']:.1%}"))
     if "backspace" in result:
-        backspace = result["backspace"]
-        lines.append(t("count_command.bs_rate", rate=f"{backspace['rate']:.1%}"))
-        lines.append(t("count_command.bs_avg", avg=f"{backspace['avg']:.2f}"))
+        rate = result["backspace"]["rate"]
+        stats.append((t("count_command.bs_rate"), f"{rate:.1%}"))
+    if "length" in result:
+        avg = result["length"]["avg"]
+        stats.append((t("count_command.length"), t("chars", count=f"{avg:.1f}")))
+    return stats
+
+
+def notes_of(result):
+    notes = []
+    if "success" in result:
+        notes.append(t("count_command.executed", count=result["success"]["total"]))
+    if "backspace" in result:
+        avg = result["backspace"]["avg"]
+        notes.append(t("count_command.bs_avg", avg=f"{avg:.2f}"))
     if "length" in result:
         length = result["length"]
-        lines.append(
-            t(
-                "count_command.length",
-                avg=f"{length['avg']:.1f}",
-                typed=f"{length['typed_avg']:.1f}",
-                auto=f"{length['auto_avg']:.1f}",
-            )
-        )
-        lines.append(
-            t(
-                "count_command.assist",
-                literal=length["literal"],
-                tab=length["tab"],
-                register=length["register"],
-            )
-        )
-    lines.append("")
-    return lines
+        notes += [
+            t("count_command.typed", avg=f"{length['typed_avg']:.1f}"),
+            t("count_command.auto", avg=f"{length['auto_avg']:.1f}"),
+            t("count_command.literal", count=length["literal"]),
+            t("count_command.tab", count=length["tab"]),
+            t("count_command.register", count=length["register"]),
+        ]
+    return notes
 
 
 def format_success_rate(item):
@@ -154,11 +149,11 @@ def table_of(result):
     total = sum(item["count"] for item in result["commands"])
     return {
         "columns": [
-            {"name": t("col_rank"), "align": "right"},
-            {"name": t("col_command")},
+            {"name": t("col_rank"), "align": "right", "style": "label"},
+            {"name": t("col_command"), "mark_failed": True},
             {"name": t("col_count"), "align": "right"},
-            {"name": t("col_share"), "align": "right"},
-            {"name": t("col_success"), "align": "right"},
+            {"name": t("col_share"), "align": "right", "style": "label"},
+            {"name": t("col_success"), "align": "right", "mark_failed": True},
         ],
         "rows": [
             [
@@ -170,6 +165,7 @@ def table_of(result):
             ]
             for rank, item in enumerate(result["commands"], start=1)
         ],
+        "failed": [item["success"] == 0 for item in result["commands"]],
     }
 
 
@@ -178,7 +174,13 @@ def main():
     exec_keys = sys.argv[4].split(",")
     abort_keys = sys.argv[5].split(",")
     result = analyze(load_logs(log_path), exec_keys, abort_keys)
-    emit(t("count_command.title"), result, summary_lines, table_of=table_of)
+    emit(
+        t("count_command.title"),
+        result,
+        stats_of,
+        table_of=table_of,
+        notes_of=notes_of,
+    )
 
 
 if __name__ == "__main__":

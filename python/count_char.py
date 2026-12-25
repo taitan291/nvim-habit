@@ -24,10 +24,10 @@ def analyze(records):
     }
 
 
-def summary_lines(result):
+def stats_of(result):
     return [
-        t("count_char.summary", total=result["total"], kinds=len(result["keys"])),
-        "",
+        (t("count_char.total"), t("times", count=result["total"])),
+        (t("count_char.kinds"), str(len(result["keys"]))),
     ]
 
 
@@ -35,10 +35,10 @@ def table_of(result):
     total = result["total"]
     return {
         "columns": [
-            {"name": t("col_rank"), "align": "right"},
+            {"name": t("col_rank"), "align": "right", "style": "label"},
             {"name": t("col_key")},
             {"name": t("col_count"), "align": "right"},
-            {"name": t("col_share"), "align": "right"},
+            {"name": t("col_share"), "align": "right", "style": "label"},
         ],
         "rows": [
             [str(rank), item["key"], str(item["count"]), f"{item['count'] / total:.1%}"]
@@ -50,7 +50,7 @@ def table_of(result):
 def main():
     log_path = sys.argv[1]
     result = analyze(load_logs(log_path))
-    emit(t("count_char.title"), result, summary_lines, table_of=table_of)
+    emit(t("count_char.title"), result, stats_of, table_of=table_of)
 
 
 if __name__ == "__main__":

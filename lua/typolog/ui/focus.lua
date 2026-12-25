@@ -38,6 +38,11 @@ function M.enter(state, entry)
 	vim.api.nvim_win_set_cursor(state.win, { focus.line or focus.first, focus.col or 0 })
 end
 
+function M.exit(state)
+	M.leave(state)
+	vim.api.nvim_win_set_cursor(state.win, { 1, 0 })
+end
+
 function M.enter_first(state)
 	local first = entries(state)[1]
 	if first then
@@ -57,8 +62,7 @@ function M.cycle(state, direction)
 	if next_entry then
 		M.enter(state, next_entry)
 	elseif state.focused then
-		M.leave(state)
-		vim.api.nvim_win_set_cursor(state.win, { 1, 0 })
+		M.exit(state)
 	end
 end
 

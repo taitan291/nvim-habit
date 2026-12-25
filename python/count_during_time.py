@@ -1,3 +1,4 @@
+import math
 import sys
 from collections import Counter
 from statistics import mean, median
@@ -5,6 +6,9 @@ from statistics import mean, median
 from i18n import t
 from logs import load_logs
 from render import emit
+
+TYPICAL_SHARE = 0.8
+DEFAULT_STEPS = [60]
 
 
 def is_aborted(record):
@@ -74,26 +78,29 @@ def format_duration(ms, with_ms=False):
     return text
 
 
-def summary_lines(result):
+def stats_of(result):
     duration = result["duration"]
     return [
-        t("during_time.sessions", count=result["count"]),
-        "",
-        t("during_time.length"),
-        t("during_time.longest", value=format_duration(duration["max"])),
-        t("during_time.shortest", value=format_duration(duration["min"], with_ms=True)),
-        t("during_time.mean", value=format_duration(duration["mean"])),
-        t("during_time.median", value=format_duration(duration["median"])),
-        "",
-        t("during_time.per_session"),
+        (t("during_time.sessions"), t("times", count=result["count"])),
+        (t("during_time.median"), format_duration(duration["median"])),
+        (t("during_time.mean"), format_duration(duration["mean"])),
+        (t("during_time.longest"), format_duration(duration["max"])),
+        (t("during_time.shortest"), format_duration(duration["min"], with_ms=True)),
+    ]
+
+
+def notes_of(result):
+    return [
         t("during_time.keys_mean", value=f"{result['keys_mean']:.1f}"),
         t("during_time.commands_mean", value=f"{result['commands_mean']:.1f}"),
     ]
 
 
-def bin_width(max_seconds, steps, max_bins):
+def bin_width(seconds, steps, max_bins):
+    ordered = sorted(seconds)
+    typical = ordered[math.ceil(len(ordered) * TYPICAL_SHARE) - 1]
     for width in steps:
-        if max_seconds / width < max_bins:
+        if ordered[-1] / width < max_bins or typical / width < max_bins - 1:
             return width
     return steps[-1]
 
@@ -112,15 +119,47 @@ def format_width(seconds):
     return t("duration.s", s=seconds)
 
 
+def format_range(start, width, is_overflow):
+    end = start + width
+    if width % 60 == 0:
+        if is_overflow:
+            return t("during_time.minutes_over", start=start // 60)
+        return t("during_time.minutes_range", start=start // 60, end=end // 60)
+    if is_overflow:
+        return t("during_time.range_over", start=format_edge(start))
+    return t("during_time.range", start=format_edge(start), end=format_edge(end))
+
+
 def histogram(durations, width, steps, max_bins):
     seconds = [duration / 1000 for duration in durations]
-    width = width or bin_width(max(seconds), steps, max_bins)
-    counts = Counter(int(s // width) for s in seconds)
-    bins = [
-        {"start": i * width, "middle": (i + 0.5) * width, "count": counts[i]}
-        for i in range(max(counts) + 1)
-    ]
+    width = width or bin_width(seconds, steps, max_bins)
+    last = int(max(seconds) // width)
+    bin_count = min(last + 1, max_bins)
+    counts = Counter(min(int(s // width), bin_count - 1) for s in seconds)
+    has_overflow = last >= max_bins
+    bins = []
+    for i in range(bin_count):
+        is_overflow = has_overflow and i == bin_count - 1
+        start = i * width
+        bins.append(
+            {
+                "label": format_range(start, width, is_overflow),
+                "edge": format_edge(start) + ("+" if is_overflow else ""),
+                "value": counts[i],
+            }
+        )
     return bins, width
+
+
+def marker_of(label, symbol, style, seconds, width, bin_count):
+    position = min(seconds / width, bin_count - 0.5)
+    return {
+        "label": label,
+        "symbol": symbol,
+        "style": style,
+        "position": position,
+        "index": int(position),
+    }
 
 
 def chart_of(result):
@@ -130,45 +169,22 @@ def chart_of(result):
         result["bin_steps"],
         result["max_bins"],
     )
-    mean_seconds = result["duration"]["mean"] / 1000
-    median_seconds = result["duration"]["median"] / 1000
+    duration = result["duration"]
+    markers = [
+        (t("during_time.median"), "─", "-", duration["median"]),
+        (t("during_time.mean"), "┄", "--", duration["mean"]),
+    ]
     return {
         "params": {"bin_seconds": width},
-        "bar_width": width / 60,
-        "xlabel": "minutes",
-        "ylabel": "count",
-        "lines": [
-            {"x": mean_seconds / 60, "label": "mean", "color": "orange", "style": "--"},
-            {
-                "x": median_seconds / 60,
-                "label": "median",
-                "color": "violet",
-                "style": ":",
-            },
+        "title": t("during_time.chart_title"),
+        "interval": t("during_time.chart_interval", width=format_width(width)),
+        "text_note": t("during_time.text_note"),
+        "image_note": t("during_time.image_note"),
+        "items": bins,
+        "markers": [
+            marker_of(label, symbol, style, ms / 1000, width, len(bins))
+            for label, symbol, style, ms in markers
         ],
-        "items": [{"x": b["middle"] / 60, "value": b["count"]} for b in bins],
-        "text": {
-            "title": t("during_time.chart_title"),
-            "xlabel": t("during_time.chart_xlabel", width=format_width(width)),
-            "end_label": format_edge(bins[-1]["start"] + width),
-            "markers": [
-                {
-                    "position": mean_seconds / width,
-                    "symbol": "▲",
-                    "label": t("during_time.marker_mean"),
-                    "text": format_duration(result["duration"]["mean"]),
-                },
-                {
-                    "position": median_seconds / width,
-                    "symbol": "△",
-                    "label": t("during_time.marker_median"),
-                    "text": format_duration(result["duration"]["median"]),
-                },
-            ],
-            "items": [
-                {"label": format_edge(b["start"]), "value": b["count"]} for b in bins
-            ],
-        },
     }
 
 
@@ -178,14 +194,14 @@ def main():
     bin_steps = (
         sorted(int(step) for step in sys.argv[5].split(",") if step)
         if len(sys.argv) > 5
-        else [60]
+        else DEFAULT_STEPS
     )
     max_bins = int(sys.argv[6]) if len(sys.argv) > 6 else 8
     result = analyze(load_logs(log_path))
     result["bin_seconds"] = bin_seconds
-    result["bin_steps"] = bin_steps or [60]
-    result["max_bins"] = max_bins
-    emit(t("during_time.title"), result, summary_lines, chart_of)
+    result["bin_steps"] = bin_steps or DEFAULT_STEPS
+    result["max_bins"] = max(max_bins, 2)
+    emit(t("during_time.title"), result, stats_of, chart_of, notes_of=notes_of)
 
 
 if __name__ == "__main__":
